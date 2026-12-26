@@ -53,7 +53,7 @@ The rules were tuned on other registers. The final test has 40 new ones with 500
 | The same after a simple clean-up | 72.7% | | 27.3% | 300 of 13,165 |
 | gstr2b-match | 87.2% | 12.2% | 0.5% | 2 of 15,438 |
 
-The shares refer to 17,693 purchases that are also in GSTR-2B. Most wrong matches of the look-up (232 of 264) are double bookings, for which it would claim the credit twice. A register with 500 invoices leaves about 59 questions.
+The shares refer to the 17,693 rows whose invoice is also in GSTR-2B. Most wrong matches of the look-up (232 of 264) are double bookings, for which it would claim the credit twice. A register with 500 invoices leaves about 59 rows to answer for.
 
 In both wrong matches, a typing mistake produced the number of another invoice with the same amount, and that invoice was mistyped as well: 32 was booked as 23, and 23 as 233. Of the seven kinds without tuning, three are mostly found, three are mostly asked, and one row for two invoices is not solved ([all kinds](evaluation/results.txt)).
 
