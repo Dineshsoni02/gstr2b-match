@@ -17,12 +17,12 @@ You need Python 3.12 or newer.
 ```sh
 git clone https://github.com/Dineshsoni02/gstr2b-match.git
 cd gstr2b-match
-python -m venv .venv
+python3 -m venv .venv
 .venv/bin/pip install -c requirements.lock .
 .venv/bin/gstr2b-match
 ```
 
-On Windows, write `.venv\Scripts\` instead of `.venv/bin/`. Open http://127.0.0.1:8400 and choose **Try it with made-up data**.
+On Windows, write `py` instead of `python3`, and `.venv\Scripts\` instead of `.venv/bin/`. Open http://127.0.0.1:8400 and choose **Try it with made-up data**.
 
 For your own files you need the purchase register as CSV or Excel, and GSTR-2B from the portal as JSON or Excel. The program guesses which column of the register is which, and you check that once per client.
 
