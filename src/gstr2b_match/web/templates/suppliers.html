@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Ask suppliers, {{ client.name }}{% endblock %}
+{% block path %}
+<nav aria-label="Path">
+  <a href="/clients/{{ client.id }}">{{ client.name }}</a>
+  <a href="/clients/{{ client.id }}/{{ month }}">{{ month.label }}</a>
+  <span aria-current="page">Ask suppliers</span>
+</nav>
+{% endblock %}
+{% block main %}
+<h1>Ask suppliers</h1>
+{% if requests %}
+<p class="lead">{{ requests|length|count("supplier") }} did not report ₹{{ requests|sum(attribute="tax")|money }} of tax that is in the books.</p>
+<ul class="requests">
+  {% for request in requests %}
+  <li>
+    <div>
+      <h2>{{ request.supplier or "Supplier without a name" }}</h2>
+      <p class="code">{{ request.gstin or "no GSTIN" }}</p>
+      <p>{{ request.invoices|count("invoice") }}, tax ₹{{ request.tax|money }}</p>
+      {% if request.problem %}<p class="error">The GSTIN in the books {{ request.problem }}. Check it before you ask.</p>{% endif %}
+      <button type="button" data-copy="message-{{ loop.index }}">Copy message</button>
+    </div>
+    <textarea id="message-{{ loop.index }}" rows="{{ 11 + request.invoices }}" aria-label="Message to {{ request.supplier }}" spellcheck="false">{{ request.message }}</textarea>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">Everything in the books is in GSTR-2B. There is nothing to ask for.</p>
+{% endif %}
+{% endblock %}

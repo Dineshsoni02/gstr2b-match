@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "upload.html" as upload %}
+{% block title %}{{ month.label }}, {{ client.name }}{% endblock %}
+{% block path %}
+<nav aria-label="Path">
+  <a href="/clients/{{ client.id }}">{{ client.name }}</a>
+  <span aria-current="page">{{ month.label }}</span>
+</nav>
+{% endblock %}
+{% block main %}
+{% set address = "/clients/%s/%s"|format(client.id, month) %}
+<h1 {% if is_ready %}class="unseen"{% endif %}>{{ month.label }}</h1>
+{% if change %}
+<p class="notice" role="status">
+  Newer file read: {{ change.new }} new, {{ change.gone }} gone.
+  {% if change.answers_kept %}{{ change.answers_kept|count("answer") }} kept.{% endif %}
+  {% if change.answers_lost %}{{ change.answers_lost|count("answer") }} no longer {{ "applies" if change.answers_lost == 1 else "apply" }}, because the invoice changed or is gone.{% endif %}
+</p>
+{% endif %}
+<div class="files">
+  <section>
+    <h2>Purchase register</h2>
+    {% if register and register.problems is none %}
+    <p>{{ register.file_name }} is here, but its columns are not chosen yet. <a href="{{ address }}/columns">Choose columns</a></p>
+    {% elif register %}
+    <p><strong>{{ register.file_name }}</strong> {{ register_rows|count("row") }}, read {{ register.uploaded_at|moment }}. <a href="{{ address }}/columns">Columns</a></p>
+    {% if register.problems %}
+    <details class="error">
+      <summary>{{ register.problems|length|count("row") }} could not be read</summary>
+      <ul>{% for problem in register.problems %}<li>Row {{ problem.row }}: {{ problem.message }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if register.without_gst %}<p class="soft">{{ register.without_gst|count("row") }} without GSTIN and tax left out.</p>{% endif %}
+    {% else %}
+    <p>CSV or Excel (.xlsx) from the accounting program, one row for each invoice.</p>
+    {% endif %}
+    {{ upload.form(address ~ "/register", "file", ".csv,.txt,.xlsx", "Choose a newer file" if register else "Choose the register", not register) }}
+    {% if register_error %}<p class="error" role="alert">{{ register_error }}</p>{% endif %}
+  </section>
+  <section>
+    <h2>GSTR-2B</h2>
+    {% if statement %}
+    <p><strong>{{ statement.file_name }}</strong> {{ statement_documents|count("document") }}, read {{ statement.uploaded_at|moment }}.</p>
+    {% if statement.not_compared %}
+    <p class="soft">Not compared:
+      {% for table, count in statement.not_compared.items() %}{{ count }} × {{ not_compared_names.get(table, "sheet " ~ table) }}{{ ", " if not loop.last }}{% endfor %}.</p>
+    {% endif %}
+    {% else %}
+    <p>JSON or Excel from the GST portal, under GSTR-2B, Download. If the portal gave you several JSON files, choose them together.</p>
+    {% endif %}
+    {{ upload.form(address ~ "/statement", "files", ".json,.xlsx", "Choose a newer file" if statement else "Choose the GSTR-2B", not statement, many=true) }}
+    {% if statement_error %}<p class="error" role="alert">{{ statement_error }}</p>{% endif %}
+  </section>
+</div>
+{% if is_ready %}
+{% set group = chunk.filters.group %}
+{% include "groups.html" %}
+<form class="tools" action="{{ address }}" role="search"
+      hx-get="{{ address }}/lines" hx-target="#result" hx-swap="outerHTML" hx-sync="this:replace"
+      hx-trigger="input delay:200ms, submit">
+  <input type="hidden" name="group" value="{{ group.value }}">
+  <input type="search" name="search" value="{{ chunk.filters.search }}" placeholder="Supplier, number or amount" aria-label="Search">
+  {% if group == "difference" %}
+  <select name="difference" aria-label="Kind of difference">
+    {% for value, text in (("", "Any difference"), ("tax", "Tax differs"), ("date", "Date differs"), ("gstin", "GSTIN differs")) %}
+    <option value="{{ value }}" {% if value == chunk.filters.difference %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <select name="sort" aria-label="Order">
+    <option value="">By supplier</option>
+    <option value="tax" {% if chunk.filters.sort == "tax" %}selected{% endif %}>Most tax first</option>
+  </select>
+  <noscript><button>Search</button></noscript>
+  <span class="links">
+    <a href="{{ address }}/suppliers">Ask suppliers</a>
+    <a class="button" href="{{ address }}/export.xlsx">Save as Excel</a>
+  </span>
+</form>
+{% include "table.html" %}
+{% else %}
+<p class="empty">The comparison starts when both files are here.</p>
+{% endif %}
+{% endblock %}

@@ -20,6 +20,9 @@ from gstr2b_match.matching.numbers import (
         ("INV/26-27/45", "INV/2026-27/0045", NumberMatch.STYLE),
         ("INV/45", "INV/26-27/0045", NumberMatch.YEAR),
         ("GST-118", "GST-2026-118", NumberMatch.YEAR),
+        ("INV-0045", "INV-0045/2026", NumberMatch.YEAR),
+        ("INV-45/26-27", "INV-0045/2026", NumberMatch.STYLE),
+        ("INV-0045", "INV-0045/26", NumberMatch.DIFFERENT),  # perhaps number 26 of a series 45
         ("INV45", "INV26270045", NumberMatch.YEAR),
         ("45", "0045/26-27", NumberMatch.YEAR),
         ("45", "INV/26-27/0045", NumberMatch.SHORT),

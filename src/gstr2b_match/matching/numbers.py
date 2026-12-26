@@ -81,7 +81,7 @@ def _split_off_year(token: str, year: int) -> list[str]:
 
 
 def _find_year(tokens: list[str], year: int) -> tuple[int | None, set[int]]:
-    """Returns the year and the positions of its tokens. A year never uses up the last digits."""
+    """Returns the year and the positions of its tokens. It never takes the only digits."""
     digits = [i for i, token in enumerate(tokens) if token.isdigit()]
     for i in digits:
         if i + 1 in digits and len(digits) > 2:
@@ -94,8 +94,10 @@ def _find_year(tokens: list[str], year: int) -> tuple[int | None, set[int]]:
         token = tokens[i]
         if len(token) in (4, 6, 8) and _follow(*_halves(token)):
             return 2000 + int(_halves(token)[0]), {i}
-    for i in digits[:-1]:
-        if tokens[i] in {str(year), str(year + 1), str(year)[-2:], str(year + 1)[-2:]}:
+    long, short = {str(year), str(year + 1)}, {str(year)[-2:], str(year + 1)[-2:]}
+    for i in digits:
+        # 45/2026 ends with a year, but 45/26 can also be number 26 of series 45.
+        if tokens[i] in long or (tokens[i] in short and i != digits[-1]):
             return 2000 + int(tokens[i][-2:]), {i}
     return None, set()
 

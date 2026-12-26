@@ -1,0 +1,23 @@
+<section id="result">
+  {% if chunk.filters.search or chunk.filters.difference %}
+  <p class="soft" role="status">{{ chunk.found|count("line") }} found</p>
+  {% endif %}
+  {% if chunk.lines %}
+  <table class="lines">
+    <thead>
+      <tr>
+        <th scope="col">Supplier</th>
+        <th scope="col">From</th>
+        <th scope="col">Number</th>
+        <th scope="col">Date</th>
+        <th scope="col" class="amount">Taxable value</th>
+        <th scope="col" class="amount">Tax</th>
+        <th scope="col">Why</th>
+      </tr>
+    </thead>
+    {% include "lines.html" %}
+  </table>
+  {% elif not (chunk.filters.search or chunk.filters.difference) %}
+  <p class="empty">{{ view.GROUPS[chunk.filters.group].nothing }}</p>
+  {% endif %}
+</section>

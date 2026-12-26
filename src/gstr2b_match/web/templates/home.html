@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block main %}
+{% if deleted %}
+<p class="notice" role="status">The client is deleted, with all files and answers.</p>
+{% endif %}
+<div class="split">
+  <section>
+    {% if clients %}
+    <h1>Clients</h1>
+    <ul class="clients">
+      {% for client, months in clients %}
+      <li>
+        <a href="/clients/{{ client.id }}">{{ client.name }}</a>
+        <span class="code">{{ client.gstin }}</span>
+        <span class="months">
+          {% for month in months[:3] %}<a href="/clients/{{ client.id }}/{{ month }}">{{ month.label }}</a>{% else %}No files yet{% endfor %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <h1>Find every purchase in GSTR-2B</h1>
+    <ol class="steps">
+      <li>Add a client and open a month.</li>
+      <li>Upload the purchase register and the GSTR-2B from the portal.</li>
+      <li>Answer the doubtful pairs, and ask the suppliers for what is missing.</li>
+    </ol>
+    <form method="post" action="/sample"><button class="primary">Try it with made-up data</button></form>
+    {% endif %}
+  </section>
+  <section class="side">
+    <h2>Add a client</h2>
+    <form class="fields" method="post" action="/clients">
+      <label>GSTIN
+        <input class="code" name="gstin" value="{{ gstin or '' }}" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" {% if error %}aria-invalid="true" aria-describedby="client-error" autofocus{% endif %}>
+      </label>
+      <label>Name
+        <input name="name" value="{{ name or '' }}" maxlength="100" required autocomplete="off">
+      </label>
+      {% if error %}<p class="error" id="client-error" role="alert">{{ error }}</p>{% endif %}
+      <button {% if clients %}class="primary"{% endif %}>Add client</button>
+    </form>
+    <h2>Made-up files to try</h2>
+    <ul class="plain">
+      {% for name, text in samples.items() %}
+      <li><a href="/samples/{{ name }}">{{ text }}</a></li>
+      {% endfor %}
+    </ul>
+    {% if clients %}
+    <form method="post" action="/sample"><button>Open the sample client</button></form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

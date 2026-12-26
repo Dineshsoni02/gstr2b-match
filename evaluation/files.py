@@ -79,7 +79,7 @@ def register_xlsx(entries: Iterable[BookEntry], title: Sequence[str]) -> bytes:
 
 def register_csv(entries: Iterable[BookEntry]) -> bytes:
     text = io.StringIO(newline="")
-    writer = csv.writer(text)
+    writer = csv.writer(text, lineterminator="\n")
     writer.writerow(REGISTER_HEADER)
     for row in _register_rows(entries):
         writer.writerow([f"{cell:%d-%m-%Y}" if i in (0, 5) else cell for i, cell in enumerate(row)])

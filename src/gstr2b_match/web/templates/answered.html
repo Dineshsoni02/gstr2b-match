@@ -1,0 +1,13 @@
+{% import "line.html" as parts %}
+{% if line %}
+{{ parts.line(client, month, group, line, answer) }}
+{% else %}
+<tbody class="line answered"><tr><td colspan="7">This pair no longer exists. Reload the page to see the current result.</td></tr></tbody>
+{% endif %}
+{% for other in appeared %}
+{{ parts.line(client, month, group, other) }}
+{% endfor %}
+<template>
+  {% for other in settled %}<tbody id="{{ view.line_id(other) }}" hx-swap-oob="delete"></tbody>{% endfor %}
+</template>
+<template>{% with is_update = true %}{% include "groups.html" %}{% endwith %}</template>

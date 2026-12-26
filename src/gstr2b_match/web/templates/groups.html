@@ -1,0 +1,18 @@
+<div id="groups" {% if is_update %}hx-swap-oob="true"{% endif %}>
+  <nav class="groups" aria-label="Result">
+    {% for key, summary in summaries.items() %}
+    <a href="/clients/{{ client.id }}/{{ month }}?group={{ key.value }}" {% if key == group %}aria-current="page"{% endif %}>
+      <span class="title">{{ summary.text.title }}</span>
+      <span class="number">{{ summary.lines }}</span>
+      <span class="tax">₹{{ summary.tax|money }}</span>
+      <span class="hint">{{ summary.text.hint }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+  {% set summary = summaries[group] %}
+  <p class="advice">
+    {{ summary.text.advice }}
+    {% if summary.credit_notes %}Credit notes take ₹{{ summary.credit_notes|money }} off the tax.{% endif %}
+    {% if summary.without_credit %}GSTR-2B gives no credit for {{ summary.without_credit|count("document") }}, their tax is not counted.{% endif %}
+  </p>
+</div>

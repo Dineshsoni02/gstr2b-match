@@ -1,0 +1,10 @@
+{% import "line.html" as parts %}
+{% for line in chunk.lines %}
+{{ parts.line(client, month, chunk.filters.group, line) }}
+{% endfor %}
+{% if chunk.next_start %}
+{% set f = chunk.filters %}
+<tbody hx-get="/clients/{{ client.id }}/{{ month }}/lines?{{ {'group': f.group.value, 'search': f.search, 'difference': f.difference, 'sort': f.sort, 'start': chunk.next_start}|urlencode }}" hx-trigger="revealed" hx-swap="outerHTML">
+  <tr><td class="soft" colspan="7">{{ chunk.next_start }} of {{ chunk.found|count("line") }} shown, loading more …</td></tr>
+</tbody>
+{% endif %}

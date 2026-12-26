@@ -1,0 +1,8 @@
+{% macro form(action, name, accept, label, first, many=false) %}
+<form class="upload" method="post" action="{{ action }}" enctype="multipart/form-data" data-busy="Reading …">
+  <label class="button {{ 'primary' if first }}"><span>{{ label }}</span>
+    <input type="file" name="{{ name }}" accept="{{ accept }}" {{ "multiple" if many }} required>
+  </label>
+  <noscript><button>Upload</button></noscript>
+</form>
+{% endmacro %}

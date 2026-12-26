@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block path %}<nav aria-label="Path"><span aria-current="page">{{ client.name }}</span></nav>{% endblock %}
+{% block main %}
+<h1>{{ client.name }}</h1>
+<p class="code">{{ client.gstin }}</p>
+<form class="inline" action="/clients/{{ client.id }}/open">
+  <label for="month">Month</label>
+  <select id="month" name="month">
+    {% for month in choices %}<option value="{{ month }}">{{ month.label }}</option>{% endfor %}
+  </select>
+  <button class="primary">Open month</button>
+</form>
+{% if overview %}
+<table class="overview">
+  <thead>
+    <tr>
+      <th scope="col">Month</th>
+      {% for text in view.GROUPS.values() %}<th scope="col">{{ text.title }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for month, summaries in overview %}
+    <tr>
+      <th scope="row"><a href="/clients/{{ client.id }}/{{ month }}">{{ month.label }}</a></th>
+      {% for group, summary in summaries.items() %}
+      <td data-label="{{ summary.text.title }}">{% if summary.lines %}<a href="/clients/{{ client.id }}/{{ month }}?group={{ group.value }}">{{ summary.lines }}</a>{% else %}0{% endif %}</td>
+      {% else %}
+      <td class="soft" colspan="5">A file is missing</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No files yet. Choose a month to start.</p>
+{% endif %}
+<details class="delete">
+  <summary>Delete this client</summary>
+  <p>All registers, GSTR-2B files and answers of {{ client.name }} are removed from this computer. This cannot be undone.</p>
+  <form method="post" action="/clients/{{ client.id }}/delete"><button class="danger">Delete client and data</button></form>
+</details>
+{% endblock %}

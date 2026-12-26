@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Columns, {{ client.name }}{% endblock %}
+{% block path %}
+<nav aria-label="Path">
+  <a href="/clients/{{ client.id }}">{{ client.name }}</a>
+  <a href="/clients/{{ client.id }}/{{ month }}">{{ month.label }}</a>
+  <span aria-current="page">Columns</span>
+</nav>
+{% endblock %}
+{% block main %}
+<h1>Which column holds what?</h1>
+<p class="lead">Check these guesses once. The next register with the same columns is read without asking.</p>
+<form method="post" action="/clients/{{ client.id }}/{{ month }}/columns" data-busy="Reading …">
+  <div class="choices">
+    {% for column, label in labels.items() %}
+    <label>{{ label }}
+      <select name="{{ column.value }}">
+        <option value="">Not in this file</option>
+        {% for name in choice.header.names %}
+        <option value="{{ name }}" {% if choice.chosen.get(column) == name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="primary">Use these columns</button>
+</form>
+<h2>First rows of the file</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="First rows of the file">
+  <table class="preview">
+    <thead><tr>{% for name in choice.header.names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in choice.preview %}
+      <tr>{% for value in row %}<td>{{ value|cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

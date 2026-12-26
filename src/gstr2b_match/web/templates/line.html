@@ -1,0 +1,72 @@
+{# One pair takes two rows, the books above GSTR-2B, so that differences stand under each other. #}
+{% macro marked(text, differs) %}{% if differs %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endmacro %}
+
+{% macro cells(line, own, other, found) %}
+{% set a, b = own.amounts, (other or own).amounts %}
+<td class="number">
+  {%- for text, differs in view.number_parts(line, own) %}{{ marked(text, differs) }}{% endfor %}
+  {%- if own.kind != "invoice" %} <small>{{ own.kind.value }}</small>{% endif -%}
+</td>
+<td class="date">{{ marked(own.dated|day, "date" in found) }}</td>
+<td class="amount taxable">{{ marked(a.taxable|money, a.taxable != b.taxable) }}</td>
+<td class="amount tax">{{ marked(a.tax|money, a.tax != b.tax) }}
+  {%- if view.tax_heads(a) != view.tax_heads(b) %} <small>{{ marked(view.tax_heads(a), true) }}</small>{% endif -%}
+</td>
+{% endmacro %}
+
+{% macro answer_form(client, month, group, booking, document) %}
+<form method="post" action="/clients/{{ client.id }}/{{ month }}/answers"
+      hx-post="/clients/{{ client.id }}/{{ month }}/answers" hx-target="closest tbody" hx-swap="outerHTML" hx-sync="this:drop">
+  <input type="hidden" name="booking" value="{{ booking.key }}">
+  <input type="hidden" name="document" value="{{ document.key }}">
+  <input type="hidden" name="group" value="{{ group.value }}">
+  {{ caller() }}
+</form>
+{% endmacro %}
+
+{% macro line(client, month, group, line, answer="") %}
+{% set found = view.differences(line) %}
+{% set both = line.booking and line.document %}
+<tbody class="line {{ 'answered' if answer in ('same', 'different') or line.confirmed }}" id="{{ view.line_id(line) }}">
+  <tr class="{{ 'books' if line.booking else 'portal' }}">
+    <td class="supplier" {% if both %}rowspan="2"{% endif %}>
+      <strong>{{ view.supplier_name(line) or "Supplier without a name" }}</strong>
+      <span class="code">{{ view.side_of(line).gstin or "no GSTIN" }}</span>
+      {% if "gstin" in found %}<span class="code">Books: <mark>{{ line.booking.gstin or "none" }}</mark></span>{% endif %}
+    </td>
+    {% if line.booking %}
+    <td class="from">Books <small>{{ line.booking.place }}</small></td>
+    {{ cells(line, line.booking, line.document, found) }}
+    {% else %}
+    <td class="from">GSTR-2B</td>
+    {{ cells(line, line.document, none, found) }}
+    {% endif %}
+    <td class="why" {% if both %}rowspan="2"{% endif %}>
+      <p>{{ line.reason }}</p>
+      {% for note in line.notes %}<p class="soft">{{ note }}</p>{% endfor %}
+      {% if both %}
+      {% call answer_form(client, month, group, line.booking, line.document) %}
+        {% if answer == "different" or line.confirmed %}
+        <span>{{ "Different invoices" if answer == "different" else "You confirmed it" }}</span>
+        <button name="answer" value="undo" data-key="u">Undo</button>
+        {% elif line.group == "question" %}
+        <button class="primary" name="answer" value="same" data-key="y">Same invoice</button>
+        <button name="answer" value="different" data-key="n">Different</button>
+        {% else %}
+        <button class="quiet" name="answer" value="different" data-key="n">Not the same</button>
+        {% endif %}
+      {% endcall %}
+      {% endif %}
+      {% for document in line.rejected %}
+      {% call answer_form(client, month, group, line.booking, document) %}
+        <span class="soft">You said it is not {{ document.number }} of {{ document.dated|day }}</span>
+        <button class="quiet" name="answer" value="undo" data-key="u">Undo</button>
+      {% endcall %}
+      {% endfor %}
+    </td>
+  </tr>
+  {% if both %}
+  <tr class="portal"><td class="from">GSTR-2B</td>{{ cells(line, line.document, line.booking, found) }}</tr>
+  {% endif %}
+</tbody>
+{% endmacro %}
