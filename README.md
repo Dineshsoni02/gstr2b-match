@@ -45,7 +45,7 @@ For your own files you need the purchase register as CSV or Excel, and GSTR-2B f
 
 All test data is synthetic. A generator writes registers with labelled mistakes of [kinds that accountants and software makers describe](evaluation/kinds.py). How often they happen in real books is unknown, here about 55% of the rows get one or two. Real files will be harder.
 
-The rules were tuned on other registers. The final test has 40 new ones with 500 invoices each, and seven more kinds of mistakes that were set aside before the tuning. It was run once the rules were finished, and they have not changed since.
+The rules were tuned on other registers. The final test has 40 new ones with 500 invoices each, and seven more kinds of mistakes that were set aside before the tuning. I ran it for the first time when the rules were finished, and have not changed them since.
 
 | | Found automatically | Right pair offered as a question | Not found | Wrong automatic matches |
 |---|---:|---:|---:|---:|
