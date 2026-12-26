@@ -35,30 +35,46 @@ def evaluate(seeds: Iterable[int], mistakes: Mapping[Mistake, int]) -> dict[str,
     return scores
 
 
-def show(scores: Mapping[str, Score]) -> None:
-    print("method         true pairs   automatic     asked    missed  wrong automatic  questions")
+def show(seeds: range, scores: Mapping[str, Score]) -> None:
+    print(
+        f"{len(seeds)} synthetic registers with {INVOICES} invoices each, "
+        f"seeds {seeds[0]} to {seeds[-1]}\n"
+    )
+    print(f"{'method':14}{'pairs':>8}{'automatic':>11}{'asked':>8}{'missed':>8}", end="")
+    print(f"{'wrong automatic':>18}{'questions':>11}")
     for method, score in scores.items():
         total = score.true_pairs
         print(
-            f"{method:14}{total:11}{score.found / total:11.2%}{score.asked / total:10.2%}"
-            f"{score.missed / total:10.2%}{score.wrong:8} of {score.automatic:6}{score.questions:9}"
+            f"{method:14}{total:8}{score.found / total:11.2%}{score.asked / total:8.2%}"
+            f"{score.missed / total:8.2%}{f'{score.wrong} of {score.automatic}':>18}"
+            f"{score.questions:11}"
         )
-    print("\nmistake                       true pairs   automatic     asked    missed    wrong")
-    kinds = scores["gstr2b-match"].by_kind
-    for kind in sorted(kinds, key=lambda name: (name in {m.__name__ for m in HELD_OUT}, name)):
-        counts = kinds[kind]
-        total = counts["true"] or 1
-        missed = counts["true"] - counts["found"] - counts["asked"]
+    own = scores["gstr2b-match"]
+    if own.wrong == 0:
+        # The “rule of three” for something that did not happen in n trials.
+        limit = own.automatic // 3
+        print(f"\nNone was wrong. The true share can still be up to 1 in {limit} (95% confidence).")
+
+    print(f"\n{'mistake in the row':28}{'pairs':>8}{'automatic':>11}{'asked':>8}", end="")
+    print(f"{'missed':>8}{'wrong automatic':>18}")
+    held_out = {mistake.__name__ for mistake in HELD_OUT}
+    for kind in sorted(own.by_kind, key=lambda name: (name in held_out, name)):
+        counts = own.by_kind[kind]
+        total = counts["true"]
+        missed = total - counts["found"] - counts["asked"]
         print(
-            f"{kind:30}{counts['true']:10}{counts['found'] / total:12.1%}"
-            f"{counts['asked'] / total:10.1%}{missed / total:10.1%}{counts['wrong']:9}"
+            f"{kind + (' *' if kind in held_out else ''):28}{total:8}"
+            f"{counts['found'] / total:11.1%}{counts['asked'] / total:8.1%}"
+            f"{missed / total:8.1%}{counts['wrong']:18}"
         )
+    if held_out & own.by_kind.keys():
+        print("* never used while the rules were tuned")
 
 
 def measure_speed() -> None:
     case = make_case(1, 10_000, TUNED)
     print(f"{len(case.entries)} rows in the register, {len(case.documents)} documents in GSTR-2B")
-    for _ in range(3):
+    for _ in range(5):
         start = perf_counter()
         match(case.entries, case.documents)
         print(f"{perf_counter() - start:.2f} seconds")
@@ -67,9 +83,9 @@ def measure_speed() -> None:
 def main() -> None:
     task = sys.argv[1] if len(sys.argv) == 2 else ""
     if task == "tuning":
-        show(evaluate(TUNING_SEEDS, TUNED))
+        show(TUNING_SEEDS, evaluate(TUNING_SEEDS, TUNED))
     elif task == "final":
-        show(evaluate(FINAL_SEEDS, TUNED | HELD_OUT))
+        show(FINAL_SEEDS, evaluate(FINAL_SEEDS, TUNED | HELD_OUT))
     elif task == "speed":
         measure_speed()
     elif task == "weights":

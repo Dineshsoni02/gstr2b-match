@@ -35,7 +35,7 @@ gstr2b-match = "gstr2b_match.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gstr2b_match = ["py.typed", "web/templates/*.html", "web/static/*"]
+gstr2b_match = ["py.typed", "samples/*.*", "web/templates/*.html", "web/static/*"]
 
 [tool.ruff]
 line-length = 100
@@ -48,7 +48,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S311"]
+"tests/*" = ["S101", "S311", "S603"]
 "evaluation/*" = ["S311"] # seeded random numbers, not secrets
 
 [tool.mypy]
