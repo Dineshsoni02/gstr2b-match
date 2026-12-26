@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS statements (
     month TEXT NOT NULL,
     file_name TEXT NOT NULL,
     uploaded_at TEXT NOT NULL,
-    generated_on TEXT NOT NULL,
+    generated_on TEXT,
     not_compared TEXT NOT NULL,
     PRIMARY KEY (client_id, month)
 );
@@ -91,7 +91,7 @@ class RegisterFile:
 class StatementFile:
     file_name: str
     uploaded_at: datetime
-    generated_on: str
+    generated_on: date | None
     not_compared: dict[str, int]
 
 
@@ -132,9 +132,6 @@ class Store:
         with self._open() as database:
             rows = database.execute("SELECT id, gstin, name FROM clients ORDER BY name, id")
             return [Client(**row) for row in rows.fetchall()]
-
-    def client(self, client_id: int) -> Client | None:
-        return next((client for client in self.clients() if client.id == client_id), None)
 
     def delete_client(self, client_id: int) -> None:
         """Deletes everything about a client. VACUUM also gives the space back."""
@@ -243,7 +240,7 @@ class Store:
             database.execute("DELETE FROM statements WHERE client_id = ? AND month = ?", place)
             database.execute(
                 "INSERT INTO statements VALUES (?, ?, ?, ?, ?, ?)",
-                (*place, file_name, _now(), statement.generated_on, not_compared),
+                (*place, file_name, _now(), _iso(statement.generated_on), not_compared),
             )
             _insert(
                 database, "documents", [_document_values(place, d) for d in statement.documents]
@@ -259,7 +256,8 @@ class Store:
             return None
         uploaded_at = datetime.fromisoformat(row["uploaded_at"])
         not_compared = json.loads(row["not_compared"])
-        return StatementFile(row["file_name"], uploaded_at, row["generated_on"], not_compared)
+        generated_on = _date(row["generated_on"])
+        return StatementFile(row["file_name"], uploaded_at, generated_on, not_compared)
 
     def documents(self, client_id: int, month: Month) -> list[PortalDocument]:
         with self._open() as database:
@@ -343,7 +341,6 @@ def _entry_values(place: Collection[object], entry: BookEntry) -> dict[str, obje
 
 def _document_values(place: Collection[object], document: PortalDocument) -> dict[str, object]:
     client_id, month = place
-    original_date, filed_on = document.original_date, document.filed_on
     return {
         "client_id": client_id,
         "month": month,
@@ -355,10 +352,10 @@ def _document_values(place: Collection[object], document: PortalDocument) -> dic
         "dated": document.dated.isoformat(),
         **_amount_values(document.amounts),
         "original_number": document.original_number,
-        "original_date": original_date.isoformat() if original_date else None,
+        "original_date": _iso(document.original_date),
         "reverse_charge": document.reverse_charge,
         "no_credit_reason": document.no_credit_reason,
-        "filed_on": filed_on.isoformat() if filed_on else None,
+        "filed_on": _iso(document.filed_on),
     }
 
 
@@ -375,6 +372,10 @@ def _amounts(row: sqlite3.Row) -> Amounts:
         Decimal(row["sgst"]),
         Decimal(row["cess"]),
     )
+
+
+def _iso(day: date | None) -> str | None:
+    return day.isoformat() if day else None
 
 
 def _date(text: Any) -> date | None:

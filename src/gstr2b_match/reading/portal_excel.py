@@ -15,7 +15,7 @@ from ..documents import Amounts, Kind, PortalDocument, with_keys
 from ..gstin import clean_gstin
 from ..money import parse_amount
 from . import UnreadableFileError
-from .statement import REJECTED, Statement
+from .statement import REJECTED, Statement, generation_date
 from .tables import Row, Sheet, read_sheets
 
 _SHEETS = {"b2b", "b2ba", "b2bcdnr", "b2bcdnra"}
@@ -80,7 +80,7 @@ def _read_cover(sheet: Sheet, statement: Statement) -> None:
         if len(texts) >= 2:
             facts.setdefault(texts[0].lower().rstrip(" :*"), texts[1])
     statement.gstin = clean_gstin(facts.get("gstin"))
-    statement.generated_on = facts.get("date of generation", "")
+    statement.generated_on = generation_date(facts.get("date of generation"))
     year = re.match(r"20\d{2}", facts.get("financial year", ""))
     period = facts.get("tax period", "")
     if year and re.fullmatch(r"[A-Za-z]{3,9}", period):

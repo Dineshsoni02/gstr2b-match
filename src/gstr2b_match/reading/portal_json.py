@@ -13,7 +13,7 @@ from ..documents import Amounts, Kind, PortalDocument, with_keys
 from ..gstin import clean_gstin
 from ..money import ZERO, parse_amount
 from . import UnreadableFileError
-from .statement import NOT_COMPARED, REJECTED, Statement
+from .statement import NOT_COMPARED, REJECTED, Statement, generation_date
 
 type Json = dict[str, Any]
 
@@ -46,7 +46,7 @@ def read_portal_json(files: Sequence[bytes]) -> Statement:
     statement = Statement(
         gstin=clean_gstin(first["gstin"]),
         month=_month(first["rtnprd"]),
-        generated_on=str(first.get("gendt") or ""),
+        generated_on=generation_date(first.get("gendt")),
     )
     documents: list[PortalDocument] = []
     for part in with_documents:

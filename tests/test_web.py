@@ -79,6 +79,7 @@ def test_from_a_new_client_to_the_excel_file(new_web: TestClient) -> None:
     assert "when both files are here" in text_of(new_web.get(MONTH))
     page = upload(new_web, [row("4812"), row("INV/9")], [document("4821"), document("INV/9")])
     assert "To confirm 1 ₹180.00 depends on your answers" in text_of(page)
+    assert "2b.json 2 documents, generated on 14-12-2026, read" in text_of(page)
     assert "two neighbouring characters of the number are swapped" in text_of(page)
     assert "Supplier, number, date and tax are the same." in text_of(
         new_web.get(f"{MONTH}?group=matched")

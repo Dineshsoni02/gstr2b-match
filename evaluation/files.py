@@ -86,7 +86,10 @@ def register_csv(entries: Iterable[BookEntry]) -> bytes:
     return text.getvalue().encode("utf-8-sig")
 
 
-def statement_json(documents: Iterable[PortalDocument], gstin: str, month: Month) -> bytes:
+def statement_json(
+    documents: Iterable[PortalDocument], gstin: str, month: Month, *, generated: int = 14
+) -> bytes:
+    """The portal generates GSTR-2B on the 14th of the next month, and again on request."""
     tables: dict[bool, dict[str, dict[str, dict[str, Any]]]] = {False: {}, True: {}}
     for document in documents:
         is_note = document.kind is not Kind.INVOICE
@@ -107,7 +110,7 @@ def statement_json(documents: Iterable[PortalDocument], gstin: str, month: Month
         "gstin": gstin,
         "rtnprd": f"{month.month:02d}{month.year}",
         "version": "4.0",
-        "gendt": f"14-{month.month % 12 + 1:02d}-{month.year + month.month // 12}",
+        "gendt": f"{generated}-{month.month % 12 + 1:02d}-{month.year + month.month // 12}",
         "docdata": {name: list(suppliers.values()) for name, suppliers in tables[False].items()},
     }
     if tables[True]:

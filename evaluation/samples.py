@@ -33,7 +33,7 @@ def main() -> None:
         register_csv(case.entries),
         statement_json(first, samples.GSTIN, samples.MONTH),
         statement_xlsx(first, samples.GSTIN, samples.MONTH),
-        statement_json(newer, samples.GSTIN, samples.MONTH),
+        statement_json(newer, samples.GSTIN, samples.MONTH, generated=18),
     )
     for name, content in zip(samples.FILES, contents, strict=True):
         samples.path_of(name).write_bytes(content)

@@ -40,7 +40,7 @@
   <section>
     <h2>GSTR-2B</h2>
     {% if statement %}
-    <p><strong>{{ statement.file_name }}</strong> {{ statement_documents|count("document") }}, read {{ statement.uploaded_at|moment }}.</p>
+    <p><strong>{{ statement.file_name }}</strong> {{ statement_documents|count("document") }}{% if statement.generated_on %}, generated on {{ statement.generated_on|day }}{% endif %}, read {{ statement.uploaded_at|moment }}.</p>
     {% if statement.not_compared %}
     <p class="soft">Not compared:
       {% for table, count in statement.not_compared.items() %}{{ count }} × {{ not_compared_names.get(table, "sheet " ~ table) }}{{ ", " if not loop.last }}{% endfor %}.</p>

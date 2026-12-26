@@ -55,6 +55,16 @@ def test_json_and_excel_give_the_same_documents() -> None:
     assert sorted_by_number(from_excel.documents) == expected
     for statement in (from_json, from_excel):
         assert (statement.gstin, statement.month) == (CLIENT, NOVEMBER)
+        assert statement.generated_on == date(2026, 12, 14)
+
+
+def test_a_strange_generation_date_does_not_stop_the_file() -> None:
+    for strange in ({"gendt": "soon"}, {"gendt": None}):
+        root = raw()
+        root["data"] |= strange
+        statement = read_portal_json([json.dumps(root).encode()])
+        assert statement.generated_on is None
+        assert len(statement.documents) == len(DOCUMENTS)
 
 
 def test_rejected_documents_are_kept_with_their_reason() -> None:
