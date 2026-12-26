@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - run: pip install -c requirements.lock -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: playwright install --with-deps chromium
+      - run: pytest
+      - run: pip wheel --no-deps --wheel-dir dist .
+      - name: Start the built package outside of the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv clean
+          clean/bin/pip install -c "$GITHUB_WORKSPACE/requirements.lock" "$GITHUB_WORKSPACE"/dist/*.whl
+          clean/bin/gstr2b-match &
+          curl --silent --show-error --fail --location --retry 10 --retry-connrefused \
+            --data "" http://127.0.0.1:8400/sample | grep "To confirm"
