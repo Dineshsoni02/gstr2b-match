@@ -133,6 +133,26 @@ def test_open_invoices_take_part_in_the_next_month(workbench: Workbench, client:
     }
 
 
+def test_only_open_credit_is_carried_into_the_next_month(
+    workbench: Workbench, client: Client
+) -> None:
+    october = [
+        row("INV/1", "2026-10-20", at=2),
+        row("INV/1", "2026-10-20", at=3),  # booked again
+        row("INV/2", "2026-10-21", amounts("800", "0", "0"), at=4),  # no tax, so no credit
+    ]
+    upload_books(workbench, client, october, OCTOBER)
+    upload_portal(workbench, client, [document("INV/1", "2026-10-20")], OCTOBER)
+    upload_books(workbench, client, [row("INV/9")])
+    upload_portal(workbench, client, [document("INV/9")])
+    assert summary(workbench.lines(client, OCTOBER)) == {
+        ("matched", "INV/1", "INV/1"),
+        ("books-only", "INV/1", ""),
+        ("books-only", "INV/2", ""),
+    }
+    assert summary(workbench.lines(client, NOVEMBER)) == {("matched", "INV/9", "INV/9")}
+
+
 def test_a_rejected_pair_does_not_come_back_next_month(
     workbench: Workbench, client: Client
 ) -> None:

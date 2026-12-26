@@ -98,10 +98,9 @@ def test_files_made_before_october_2024_have_amounts_per_rate() -> None:
 
 
 def test_amounts_do_not_pass_through_binary_numbers() -> None:
-    root = raw([DOCUMENTS[0]])
-    root["data"]["docdata"]["b2b"][0]["inv"][0]["txval"] = 1234567890123.45
-    found = read_portal_json([json.dumps(root).encode()]).documents[0]
-    assert found.amounts.taxable == money("1234567890123.45")
+    exact = "12345678901234567.89"  # more digits than a float can hold
+    content = json.dumps(raw([DOCUMENTS[0]])).replace('"txval": 1000.0', f'"txval": {exact}')
+    assert read_portal_json([content.encode()]).documents[0].amounts.taxable == money(exact)
 
 
 def test_supplier_without_a_name_is_fine() -> None:

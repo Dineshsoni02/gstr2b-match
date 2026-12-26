@@ -44,6 +44,8 @@ def test_only_the_running_number_needs_equal_amounts() -> None:
     assert only(run([row("45")], [document("INV/26-27/0045")])).group is Group.MATCHED
     other = only(run([row("45", value=OTHER)], [document("INV/26-27/0045")]))
     assert other.group is Group.QUESTION
+    months_ago = only(run([row("45")], [document("INV/26-27/0045", "2026-09-01")]))
+    assert months_ago.group is Group.QUESTION
 
 
 def test_rounded_tax_is_matched() -> None:
@@ -53,6 +55,19 @@ def test_rounded_tax_is_matched() -> None:
     )  # fmt: skip
     assert line.group is Group.MATCHED
     assert "differ only by rounding" in line.reason
+
+
+def test_an_amount_is_found_even_if_rounding_crosses_a_rupee() -> None:
+    line = only(
+        run([row("V-9001", value=amounts("1000", "90", "90"))],
+            [document("INV/0045", value=amounts("999.80", "89.98", "89.98"))])
+    )  # fmt: skip
+    assert line.group is Group.QUESTION
+
+
+def test_tax_and_date_must_not_both_differ() -> None:
+    line = only(run([row("45", "2026-11-14", amounts("1000", "60", "60"))], [document("45")]))
+    assert line.group is Group.QUESTION
 
 
 def test_differences_are_named() -> None:
@@ -99,6 +114,13 @@ def test_gstin_of_another_supplier_is_a_question() -> None:
     assert line.group is Group.QUESTION
 
 
+def test_wrong_gstin_needs_number_amounts_and_date() -> None:
+    for wrong in (SISTER, SUPPLIER.replace("1234", "1284")):
+        assert only(run([row("45", gstin=wrong)], [document("45")])).group is Group.DIFFERENCE
+        later = only(run([row("45", "2026-11-14", gstin=wrong)], [document("45")]))
+        assert later.group is Group.QUESTION
+
+
 def test_same_number_but_another_amount_and_date_is_a_question() -> None:
     line = only(run([row("45", "2026-11-20", OTHER)], [document("45")]))
     assert line.group is Group.QUESTION
@@ -107,6 +129,19 @@ def test_same_number_but_another_amount_and_date_is_a_question() -> None:
 def test_other_invoice_of_the_supplier_is_not_suggested() -> None:
     lines = run([row("45", "2026-11-20", OTHER)], [document("873")])
     assert summary(lines) == {("books-only", "45", ""), ("portal-only", "", "873")}
+
+
+def test_a_regular_bill_is_not_taken_for_the_next_one() -> None:
+    """The supplier bills the same amount every week, so the amount says little."""
+    lines = run(
+        [row("INV/101", "2026-11-03"), row("INV/103", "2026-11-17", at=3)],
+        [document("INV/101", "2026-11-03"), document("INV/102", "2026-11-10")],
+    )
+    assert summary(lines) == {
+        ("matched", "INV/101", "INV/101"),
+        ("books-only", "INV/103", ""),
+        ("portal-only", "", "INV/102"),
+    }
 
 
 def test_two_equal_candidates_are_a_question() -> None:
@@ -167,10 +202,11 @@ def test_two_equal_halves_are_one_invoice_and_not_a_repeat() -> None:
     assert line.group is Group.MATCHED
 
 
-def test_added_up_rows_are_only_matched_if_the_sum_fits() -> None:
-    lines = run([row("45", value=OTHER, at=2), row("45", value=INTERSTATE, at=3)], [document("45")])
-    assert Group.MATCHED not in {line.group for line in lines if line.booking and line.document
-                                 and len(line.booking.rows) > 1}  # fmt: skip
+def test_two_rows_whose_sum_does_not_fit_are_a_question() -> None:
+    parts = amounts("600", "54", "54"), amounts("500", "45", "45")
+    line = only(run([row("45", value=parts[0]), row("45", value=parts[1])], [document("45")]))
+    assert line.group is Group.QUESTION
+    assert "the taxable value is 1,100.00 in the books and 1,000.00 in GSTR-2B" in line.reason
 
 
 def test_booked_twice_counts_once() -> None:
