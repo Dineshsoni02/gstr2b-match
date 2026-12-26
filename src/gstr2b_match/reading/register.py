@@ -35,17 +35,14 @@ TAX_COLUMNS = (Column.IGST, Column.CGST, Column.SGST, Column.CESS)
 AMOUNT_COLUMNS = (Column.TAXABLE, *TAX_COLUMNS, Column.TOTAL)
 
 # Better descriptions first: a register may hold “Voucher no.” and “Supplier invoice no.”.
+# The order of the columns matters too: “Supplier invoice no.” is not the name of the supplier.
 _HEADERS: dict[Column, tuple[str, ...]] = {
-    Column.GSTIN: (r"supplier.*gst ?in|gst ?in.*supplier|party.*gst ?in", r"gst ?in", r"gst no"),
-    Column.SUPPLIER: (
-        r"trade.*name|legal name|supplier name|name of (the )?supplier|party name|vendor name",
-        r"supplier|party|vendor",
-        r"particulars|name",
-    ),
+    Column.GSTIN: (r"supplier.*gstin|gstin.*supplier|party.*gstin", r"gstin", r"gst (no|num)"),
     Column.NUMBER: (
         r"supplier.*(inv|bill|doc|ref).*(no|num)",
         r"(inv|bill|doc)\w* ?(no|num)",
-        r"ref\w* ?(no|num)?",
+        r"^(inv|bill|doc|ref)\w*$",
+        r"ref\w* ?(no|num)",
         r"(voucher|vch) ?(no|num)",
     ),
     Column.DATE: (
@@ -54,19 +51,26 @@ _HEADERS: dict[Column, tuple[str, ...]] = {
         r"date",
     ),
     Column.KIND: (r"(doc|inv|note)\w* type", r"(voucher|vch) type", r"type"),
-    Column.TAXABLE: (r"taxable", r"assessable|basic (value|amount)|net (value|amount)", r"value"),
+    Column.TAXABLE: (
+        r"taxable",
+        r"assessable|basic (value|amount)|net (value|amount)|sub ?total",
+    ),
     Column.IGST: (r"igst|integrated tax",),
     Column.CGST: (r"cgst|central tax",),
     Column.SGST: (r"sgst|state.*tax|utgst",),
     Column.CESS: (r"cess",),
     Column.TOTAL: (
-        r"(inv|bill|doc)\w* (value|amount|total)|total (value|amount)|gross",
-        r"total",
-        r"amount",
+        r"(inv|bill|doc)\w* (value|amount|amt|total)",
+        r"gross|(grand )?total( value| amount)?$",
+    ),
+    Column.SUPPLIER: (
+        r"trade.*name|legal name|supplier.*name|name of (the )?supplier|(party|vendor).*name",
+        r"supplier|party|vendor|particulars",
+        r"name",
     ),
 }
-# A column that says “IGST rate” or “total tax” holds something else.
-_NEVER = re.compile(r"\brate\b|%|percent|input type|inward")
+# A column that says “IGST rate” or “total GST” holds something else.
+_NEVER = re.compile(r"\brate\b|%|percent|inward|total (gst|tax)|(gst|tax) total")
 
 
 @dataclass(frozen=True, slots=True)

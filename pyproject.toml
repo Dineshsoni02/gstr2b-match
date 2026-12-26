@@ -48,7 +48,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
+"tests/*" = ["S101", "S311"]
 "evaluation/*" = ["S311"] # seeded random numbers, not secrets
 
 [tool.mypy]
