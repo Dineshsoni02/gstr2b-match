@@ -68,7 +68,7 @@ def _load(content: bytes) -> Json:
             raise KeyError
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise UnreadableFileError(
-            "This is not a GSTR-2B file. On the portal, open GSTR-2B and choose “Download JSON”."
+            "This is not a GSTR-2B file. Download it from the GST portal as JSON or Excel."
         ) from error
     if not any(name in data for name in ("docdata", "docRejdata", "itcsumm", "cpsumm")):
         raise UnreadableFileError("This file is from the portal, but it is not GSTR-2B.")

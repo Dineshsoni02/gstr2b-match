@@ -19,7 +19,7 @@ from gstr2b_match.reading.statement import REJECTED
 
 from .build import STRANGER, SUPPLIER, amounts, document, money, row
 
-CLIENT = "27AAPFU0939F1ZV"
+CLIENT = "27SAMXP1234L1ZH"
 NOVEMBER = Month(2026, 11)
 FILED = date(2026, 12, 9)
 INTERSTATE = amounts("2500.55", "0", "0", "450.10")

@@ -59,7 +59,7 @@ def read_portal_excel(content: bytes) -> Statement:
     if not recognised:
         raise UnreadableFileError(
             "This Excel file has no sheet called B2B, so it is not GSTR-2B. "
-            "On the portal, open GSTR-2B and choose “Download Excel” or “Download JSON”."
+            "Download it from the GST portal as JSON or Excel."
         )
     statement.documents = with_keys(documents.values())
     return statement

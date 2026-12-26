@@ -106,21 +106,36 @@ def _join(parts: list[str]) -> str:
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
-def explain_books_only(booking: Booking) -> str:
+def explain_books_only(booking: Booking, reported: int) -> str:
+    """reported: how many documents of the supplier are in GSTR-2B"""
     if booking.amounts.tax == 0:
-        return "Nothing in GSTR-2B fits. The row has no tax, so no credit depends on it."
+        return "Not in GSTR-2B. The row has no tax, so no credit depends on it."
     if problem := problem_with(booking.gstin):
-        return f"Nothing in GSTR-2B fits. The GSTIN in the books {problem}."
-    return "Nothing in GSTR-2B fits."
+        return f"Not in GSTR-2B. The GSTIN in the books {problem}."
+    if not reported:
+        return "GSTR-2B has nothing from this supplier."
+    return f"GSTR-2B has {_others(reported)} of this supplier, but not this one."
+
+
+def explain_portal_only(booked: int) -> str:
+    """booked: how many documents of the supplier are in the books"""
+    if not booked:
+        return "The books have nothing from this supplier."
+    return f"The books have {_others(booked)} of this supplier, but not this one."
+
+
+def _others(count: int) -> str:
+    return "another document" if count == 1 else f"{count} other documents"
 
 
 def explain_repeated(first: Booking) -> str:
-    row = first.rows[0].row
-    return f"Booked again: the same invoice as row {row}. The credit counts only once."
+    return f"Booked again: the same invoice as {first.place}. The credit counts only once."
 
 
 def notes_on_document(document: PortalDocument) -> list[str]:
     notes = []
+    if document.carried_from:
+        notes.append(f"It is in the GSTR-2B of {document.carried_from}.")
     if document.is_amendment:
         dated = f" of {document.original_date:%d-%m-%Y}" if document.original_date else ""
         notes.append(f"The supplier amended it. Before, it was {document.original_number}{dated}.")

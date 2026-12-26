@@ -1,6 +1,6 @@
 """Matches a purchase register with GSTR-2B and sorts the result into groups."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -12,7 +12,13 @@ from .bookings import Booking, group_rows
 from .candidates import CandidateIndex
 from .evidence import AmountMatch, DateMatch, Evidence, SupplierMatch, compare, is_certain
 from .numbers import InvoiceNumber, NumberMatch, compare_numbers, parse_number
-from .wording import explain_books_only, explain_pair, explain_repeated, notes_on_document
+from .wording import (
+    explain_books_only,
+    explain_pair,
+    explain_portal_only,
+    explain_repeated,
+    notes_on_document,
+)
 
 # If the whole result is nearly as good without a pair, something else fits nearly as well.
 MARGIN = 5
@@ -40,6 +46,11 @@ class Line:
     evidence: Evidence | None = None
     confirmed: bool = False  # by the accountant
     repeated: bool = False  # the row books an invoice again
+    rejected: tuple[PortalDocument, ...] = ()  # the accountant said that they are not the same
+
+    @property
+    def pair(self) -> Pair | None:
+        return (self.booking.key, self.document.key) if self.booking and self.document else None
 
 
 def match(
@@ -50,7 +61,7 @@ def match(
 ) -> list[Line]:
     documents = _without_replaced(documents)
     bookings = group_rows(entries, documents)
-    matching = _Matching(bookings, documents, set(rejected))
+    matching = _Matching(bookings, documents, rejected)
     matching.take_confirmed(confirmed)
     matching.assign(bookings)
     matching.assign_leftovers()
@@ -90,7 +101,12 @@ class _Matching:
             _alone(row): booking for booking in bookings for row in booking.repeated
         }
         self.documents = documents
-        self.rejected = rejected
+        self.rejected = set(rejected)
+        self.rejected_for: dict[str, list[PortalDocument]] = defaultdict(list)
+        document_with = {document.key: document for document in documents}
+        for booking_key, document_key in rejected:
+            if document := document_with.get(document_key):
+                self.rejected_for[booking_key].append(document)
         self.index = CandidateIndex(bookings, documents)
         self.placed: set[str] = set()  # keys of bookings that have a document
         self.holder: dict[int, Booking] = {}  # document -> booking that has it
@@ -125,7 +141,7 @@ class _Matching:
             booking, d = bookings[b], choice.column
             doubt = ""
             if first := self.repeated.get(booking):
-                doubt = f"row {first.rows[0].row} has the same number"
+                doubt = f"{first.place} has the same number"
             elif choice.loss < min(MARGIN, points[b][d]):
                 doubt = self._rival(bookings, evidence, b, d)
             certain = not doubt and not bonus and is_certain(booking, evidence[b][d])
@@ -137,16 +153,30 @@ class _Matching:
         self.assign([*self.bookings, *self.repeated], bonus=SECOND_LOOK_BONUS)
 
     def report_leftovers(self) -> None:
+        reported = Counter(document.gstin for document in self.documents)
+        booked = Counter(booking.gstin for booking in self.bookings)
         for booking in [*self.bookings, *self.repeated]:
             if booking.key not in self.placed:
                 first = self.repeated.get(booking) or self._same_as(booking)
-                reason = explain_repeated(first) if first else explain_books_only(booking)
-                line = Line(Group.BOOKS_ONLY, booking, None, reason, repeated=first is not None)
-                self.lines.append(line)
+                reason = (
+                    explain_repeated(first)
+                    if first
+                    else explain_books_only(booking, reported[booking.gstin])
+                )
+                self.lines.append(
+                    Line(
+                        Group.BOOKS_ONLY,
+                        booking,
+                        None,
+                        reason,
+                        repeated=first is not None,
+                        rejected=tuple(self.rejected_for[booking.key]),
+                    )
+                )
         for d, document in enumerate(self.documents):
             if d not in self.holder:
                 notes = tuple(notes_on_document(document))
-                reason = "Nothing in the books fits."
+                reason = explain_portal_only(booked[document.gstin])
                 self.lines.append(Line(Group.PORTAL_ONLY, None, document, reason, notes))
 
     def _same_as(self, booking: Booking) -> Booking | None:
@@ -176,8 +206,8 @@ class _Matching:
             return f"{other.number} of {other.dated:%d-%m-%Y} fits as well"
         rows = {other: e[d].points for other, e in evidence.items() if other != b and d in e}
         if rows and max(rows.values()) > needed:
-            row = bookings[max(rows, key=lambda key: rows[key])].rows[0].row
-            return f"row {row} of the books fits as well"
+            rival = bookings[max(rows, key=lambda key: rows[key])]
+            return f"{rival.place} in the books fits as well"
         return "other pairs would fit as well"
 
     def _place(
@@ -199,8 +229,18 @@ class _Matching:
         group = Group.QUESTION
         if certain:
             group = Group.DIFFERENCE if _has_difference(evidence) else Group.MATCHED
-        reason = explain_pair(booking, document, evidence)
-        self.lines.append(Line(group, booking, document, reason, tuple(notes), evidence, confirmed))
+        self.lines.append(
+            Line(
+                group,
+                booking,
+                document,
+                explain_pair(booking, document, evidence),
+                tuple(notes),
+                evidence,
+                confirmed,
+                rejected=tuple(self.rejected_for[booking.key]),
+            )
+        )
         self.placed.add(booking.key)
         self.holder[d] = booking
 

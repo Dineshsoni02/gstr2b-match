@@ -53,6 +53,12 @@ class BookEntry:
     dated: date
     amounts: Amounts
     key: str = ""
+    carried_from: str = ""  # “October 2026” if it was still open after that month
+
+    @property
+    def place(self) -> str:
+        """Tells the accountant where to find the row."""
+        return f"row {self.row}" + (f" of {self.carried_from}" if self.carried_from else "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +77,7 @@ class PortalDocument:
     no_credit_reason: str = ""  # why GSTR-2B gives no credit for it
     filed_on: date | None = None
     key: str = ""
+    carried_from: str = ""  # as above
 
     @property
     def is_amendment(self) -> bool:

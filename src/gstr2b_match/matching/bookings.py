@@ -33,6 +33,10 @@ class Booking:
         return "+".join(row.key for row in self.rows)
 
     @property
+    def place(self) -> str:
+        return ", ".join(row.place for row in self.rows)
+
+    @property
     def kind(self) -> Kind:
         return self.rows[0].kind
 

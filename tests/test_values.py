@@ -45,9 +45,9 @@ def test_groups_digits_the_indian_way() -> None:
 
 
 def test_check_digit_finds_every_single_wrong_character() -> None:
-    right = "27AAPFU0939F1ZV"
+    right = "27AAPFU0939F1ZV"  # the example of python-stdnum, so other code worked it out
     assert problem_with(right) is None
-    assert check_character("06AAGCH6000C1Z") == "9"
+    assert check_character(right[:14]) == right[14]
     for position in (0, 1, 2, 7, 11, 14):
         old = right[position]
         wrong = right[:position] + ("3" if old.isdigit() else "K") + right[position + 1 :]
@@ -56,9 +56,9 @@ def test_check_digit_finds_every_single_wrong_character() -> None:
 
 def test_says_what_is_wrong_with_a_gstin() -> None:
     assert problem_with("") == "is missing"
-    assert problem_with("27AAPFU0939F1Z") == "has 14 characters instead of 15"
-    assert problem_with("AA27PFU0939F1ZV") == "does not have the form of a GSTIN"
-    assert clean_gstin(" 27aapfu0939f1zv ") == "27AAPFU0939F1ZV"
+    assert problem_with("27SAMXP1234L1Z") == "has 14 characters instead of 15"
+    assert problem_with("SA27MXP1234L1ZH") == "does not have the form of a GSTIN"
+    assert clean_gstin(" 27samxp1234l1zh ") == "27SAMXP1234L1ZH"
 
 
 @pytest.mark.parametrize(
