@@ -61,6 +61,12 @@ def test_credit_notes_and_documents_without_credit() -> None:
     ]
 
 
+def test_a_double_booking_puts_no_credit_at_stake() -> None:
+    lines = run([row("INV/1", at=2), row("INV/1", at=3)], [document("INV/1")])
+    books_only = view.summarise(lines)[Group.BOOKS_ONLY]
+    assert (books_only.lines, books_only.tax) == (1, money("0"))
+
+
 def numbers(lines: list[Line], **filters: str) -> list[str]:
     chosen = view.select(lines, view.Filters(Group.DIFFERENCE, **filters))
     return [line.document.number for line in chosen if line.document]

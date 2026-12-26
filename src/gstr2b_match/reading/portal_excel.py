@@ -18,6 +18,8 @@ from . import UnreadableFileError
 from .statement import REJECTED, Statement, generation_date
 from .tables import Row, Sheet, read_sheets
 
+# GSTN's tool has no sheet for rejected documents. The portal calls them B2B-Rejected and so on:
+# https://blog.saginfotech.com/new-categories-gst-itc-rejections-gstr-2b-module
 _SHEETS = {"b2b", "b2ba", "b2bcdnr", "b2bcdnra"}
 _OTHER_SHEETS = {"eco": "ecom", "ecoa": "ecoma"}
 _HEADINGS = {
@@ -55,7 +57,8 @@ def read_portal_excel(content: bytes) -> Statement:
             for document in _documents(sheet, rejected):
                 _add(documents, document)
         elif count := sum(1 for row in sheet.rows if any(_looks_like_date(cell) for cell in row)):
-            statement.not_compared[_OTHER_SHEETS.get(name, name)] = count
+            other = _OTHER_SHEETS.get(table, table)
+            statement.not_compared[other] = statement.not_compared.get(other, 0) + count
     if not recognised:
         raise UnreadableFileError(
             "This Excel file has no sheet called B2B, so it is not GSTR-2B. "

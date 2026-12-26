@@ -170,14 +170,24 @@ def test_excel_with_one_row_per_rate_is_added_up() -> None:
     assert found.amounts == amounts("1200", "95", "95")
 
 
-def test_excel_counts_sheets_that_are_not_compared() -> None:
-    workbook = load_workbook(io.BytesIO(statement_xlsx(DOCUMENTS, CLIENT, NOVEMBER)))
-    sheet = workbook.create_sheet("IMPG")
-    sheet.append(["Icegate Reference Date", "Port Code"])
-    sheet.append(["03/11/2026", "INNSA1"])
+def test_excel_has_sheets_for_rejected_documents() -> None:
+    workbook = load_workbook(io.BytesIO(statement_xlsx([DOCUMENTS[0]], CLIENT, NOVEMBER)))
+    workbook["B2B"].title = "B2B-Rejected"
     buffer = io.BytesIO()
     workbook.save(buffer)
-    assert read_portal_excel(buffer.getvalue()).not_compared == {"impg": 1}
+    (found,) = read_portal_excel(buffer.getvalue()).documents
+    assert (found.number, found.no_credit_reason) == ("INV/45", REJECTED)
+
+
+def test_excel_counts_sheets_that_are_not_compared() -> None:
+    workbook = load_workbook(io.BytesIO(statement_xlsx(DOCUMENTS, CLIENT, NOVEMBER)))
+    for name in ("IMPG", "ECO", "ECO-Rejected"):
+        sheet = workbook.create_sheet(name)
+        sheet.append(["Date", "Place"])
+        sheet.append(["03/11/2026", "INNSA1"])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    assert read_portal_excel(buffer.getvalue()).not_compared == {"impg": 1, "ecom": 2}
 
 
 def test_other_excel_files_are_refused() -> None:
