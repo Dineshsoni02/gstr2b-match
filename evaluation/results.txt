@@ -1,0 +1,40 @@
+$ python -m evaluation.run final
+40 synthetic registers with 500 invoices each, seeds 1001 to 1040
+
+method                         pairs  automatic    asked   missed   wrong automatic  questions
+exact                          17693     69.00%    0.00%   31.00%      264 of 12473          0
+clean-up                       17693     72.71%    0.00%   27.29%      300 of 13165          0
+gstr2b-match                   17693     87.24%   12.21%    0.54%        2 of 15438       2374
+
+mistake in the row             pairs  automatic    asked   missed   wrong automatic
+amended_by_supplier              255    100.00%    0.00%    0.00%                 0
+booked_later                    1335     85.17%   13.56%    1.27%                 0
+booked_twice                     346     93.35%    5.78%    0.87%                 0
+gstin_of_other_state             349     82.81%   16.91%    0.29%                 0
+gstin_typing_mistake             333     78.68%   21.02%    0.30%                 0
+leading_zeros                    441     95.01%    4.99%    0.00%                 0
+no mistake                      7855    100.00%    0.00%    0.00%                 0
+other_tax_head                   337     91.39%    7.12%    1.48%                 0
+rounding                        1311     91.23%    7.25%    1.53%                 1
+running_number_only             1118     85.42%   14.49%    0.09%                 0
+separators                       694     94.67%    5.19%    0.14%                 0
+swapped_digits                   621     10.79%   86.80%    2.42%                 1
+two_rows                        1314     88.20%    8.52%    3.27%                 0
+typing_mistake                   693     16.88%   81.39%    1.73%                 1
+wrong_amount                     323     78.95%   18.89%    2.17%                 0
+wrong_rate                       360     78.89%   18.33%    2.78%                 0
+year_left_out                    692     90.90%    9.10%    0.00%                 0
+day_and_month_swapped *          118     81.36%   18.64%    0.00%                 0
+gstin_of_another_supplier *      359      1.67%   93.04%    5.29%                 0
+look_alikes *                    278     11.15%   81.65%    7.19%                 0
+own_voucher_number *             270      0.00%  100.00%    0.00%                 0
+swapped_digits_in_amount *       320     82.81%   14.06%    3.12%                 0
+total_as_taxable *               345     76.23%   22.32%    1.45%                 0
+two_invoices_in_one_row *          0          -        -        -                 0
+* never used while the rules were tuned
+
+$ python -m evaluation.run speed
+10266 rows in the register, 9366 documents in GSTR-2B
+read the register (Excel)      2.6 to 3.1 seconds in 5 runs
+read GSTR-2B (JSON)            0.7 to 0.9 seconds in 5 runs
+match them                     2.0 to 3.5 seconds in 5 runs

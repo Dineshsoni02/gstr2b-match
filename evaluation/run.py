@@ -7,13 +7,18 @@ python -m evaluation.run weights   what each fact is worth, counted on the tunin
 """
 
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from time import perf_counter
 
+from gstr2b_match import samples
 from gstr2b_match.matching.engine import match
+from gstr2b_match.reading.portal_json import read_portal_json
+from gstr2b_match.reading.register import find_header, read_register, suggest_columns
+from gstr2b_match.reading.tables import read_sheets
 
 from .baselines import as_typed, cleaned, look_up
-from .generator import make_case
+from .files import register_xlsx, statement_json
+from .generator import MONTH, make_case
 from .kinds import HELD_OUT, TUNED, Mistake
 from .score import Score, pairs_in
 from .weights import show_weights
@@ -72,11 +77,27 @@ def _shares(total: int, found: int, asked: int) -> str:
 
 def measure_speed() -> None:
     case = make_case(1, 10_000, TUNED)
+    books = register_xlsx(case.entries, ())
+    portal = statement_json(case.documents, samples.GSTIN, MONTH)
+
+    def read_books() -> None:
+        sheets = read_sheets(books)
+        header = find_header(sheets)
+        read_register(sheets, header, suggest_columns(header.names))
+
+    tasks: dict[str, Callable[[], object]] = {
+        "read the register (Excel)": read_books,
+        "read GSTR-2B (JSON)": lambda: read_portal_json([portal]),
+        "match them": lambda: match(case.entries, case.documents),
+    }
     print(f"{len(case.entries)} rows in the register, {len(case.documents)} documents in GSTR-2B")
-    for _ in range(5):
-        start = perf_counter()
-        match(case.entries, case.documents)
-        print(f"{perf_counter() - start:.2f} seconds")
+    for name, task in tasks.items():
+        times = []
+        for _ in range(5):
+            start = perf_counter()
+            task()
+            times.append(perf_counter() - start)
+        print(f"{name:28}{min(times):6.1f} to {max(times):.1f} seconds in 5 runs")
 
 
 def main() -> None:
