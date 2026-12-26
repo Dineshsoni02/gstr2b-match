@@ -48,11 +48,11 @@ def show(seeds: range, scores: Mapping[str, Score]) -> None:
         f"seeds {seeds[0]} to {seeds[-1]}\n"
     )
     print(f"{'method':28}{'pairs':>8}{'automatic':>11}{'asked':>9}{'missed':>9}", end="")
-    print(f"{'wrong automatic':>18}{'questions':>11}")
+    print(f"{'wrong automatic':>18}{'claimed twice':>15}{'questions':>11}")
     for method, score in scores.items():
         shares = _shares(score.true_pairs, score.found, score.asked)
         wrong = f"{score.wrong} of {score.automatic}"
-        print(f"{method:28}{shares}{wrong:>18}{score.questions:11}")
+        print(f"{method:28}{shares}{wrong:>18}{score.twice:15}{score.questions:11}")
     own = scores["gstr2b-match"]
     if own.wrong == 0:
         # The “rule of three” for something that did not happen in n trials.

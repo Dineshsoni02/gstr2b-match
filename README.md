@@ -47,17 +47,17 @@ All test data is synthetic. A generator writes registers with labelled mistakes 
 
 The rules were tuned on other registers. The final test has 40 new ones with 500 invoices each, and seven more kinds of mistakes that were set aside before the tuning. It was run once the rules were finished, and they have not changed since.
 
-| | Found automatically | Asked | Missed | Wrong automatic matches |
+| | Found automatically | Right pair offered as a question | Not found | Wrong automatic matches |
 |---|---:|---:|---:|---:|
 | Same GSTIN and number, like VLOOKUP | 69.0% | | 31.0% | 264 of 12,473 |
 | The same after a simple clean-up | 72.7% | | 27.3% | 300 of 13,165 |
 | gstr2b-match | 87.2% | 12.2% | 0.5% | 2 of 15,438 |
 
-The shares refer to 17,693 purchases that are also in GSTR-2B. Matching one invoice with two rows counts as wrong, because it would be claimed twice. A register with 500 invoices leaves about 59 questions.
+The shares refer to 17,693 purchases that are also in GSTR-2B. Most wrong matches of the look-up (232 of 264) are double bookings, for which it would claim the credit twice. A register with 500 invoices leaves about 59 questions.
 
 In both wrong matches, a typing mistake produced the number of another invoice with the same amount, and that invoice was mistyped as well: 32 was booked as 23, and 23 as 233. Of the seven kinds without tuning, three are mostly found, three are mostly asked, and one row for two invoices is not solved ([all kinds](evaluation/results.txt)).
 
-Matching 10,266 rows with 9,366 documents took 1.2 to 1.4 seconds on a laptop (Ryzen 5 5600H), and up to 3.5 seconds while other programs kept it busy.
+Matching 10,266 rows with 9,366 documents took 1.2 to 3.5 seconds on a laptop (Ryzen 5 5600H), depending on what else was running.
 
 ```sh
 .venv/bin/python -m evaluation.run final

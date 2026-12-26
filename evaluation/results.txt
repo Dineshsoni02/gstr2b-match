@@ -1,10 +1,10 @@
 $ python -m evaluation.run final
 40 synthetic registers with 500 invoices each, seeds 1001 to 1040
 
-method                         pairs  automatic    asked   missed   wrong automatic  questions
-exact                          17693     69.00%    0.00%   31.00%      264 of 12473          0
-clean-up                       17693     72.71%    0.00%   27.29%      300 of 13165          0
-gstr2b-match                   17693     87.24%   12.21%    0.54%        2 of 15438       2374
+method                         pairs  automatic    asked   missed   wrong automatic  claimed twice  questions
+exact                          17693     69.00%    0.00%   31.00%      264 of 12473            232          0
+clean-up                       17693     72.71%    0.00%   27.29%      300 of 13165            268          0
+gstr2b-match                   17693     87.24%   12.21%    0.54%        2 of 15438              0       2374
 
 mistake in the row             pairs  automatic    asked   missed   wrong automatic
 amended_by_supplier              255    100.00%    0.00%    0.00%                 0
@@ -36,6 +36,6 @@ two_invoices_in_one_row *          0          -        -        -               
 $ python -m evaluation.run speed
 10266 rows in the register, 9366 documents in GSTR-2B
 58469 of 89791842 possible pairs are compared
-read the register (Excel)      1.3 to 1.4 seconds in 5 runs
-read GSTR-2B (JSON)            0.4 to 0.4 seconds in 5 runs
-match them                     1.2 to 1.4 seconds in 5 runs
+read the register (Excel)      1.4 to 1.7 seconds in 5 runs
+read GSTR-2B (JSON)            0.4 to 0.5 seconds in 5 runs
+match them                     1.7 to 2.3 seconds in 5 runs

@@ -17,6 +17,7 @@ class Score:
     found: int = 0  # automatically
     asked: int = 0  # the right pair was offered as a question
     wrong: int = 0  # automatic, but not a true pair
+    twice: int = 0  # wrong because another row already has the invoice
     questions: int = 0
     by_kind: dict[str, Counter[str]] = field(default_factory=dict)
 
@@ -50,6 +51,7 @@ class Score:
                     self.asked += 1
                 elif outcome == "wrong":
                     self.wrong += 1
+                    self.twice += answer == right
 
         count(automatic, "found", "wrong")
         count(questions, "asked", "asked in vain")
