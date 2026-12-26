@@ -473,6 +473,23 @@ h1:not(.unseen) + .files {
   margin: 14px 0;
 }
 
+.keys {
+  margin: -8px 0 14px;
+  color: var(--soft);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 13px/1.4 var(--code);
+  text-align: center;
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -675,6 +692,10 @@ h1:not(.unseen) + .files {
 
   .overview td > a {
     justify-self: end;
+  }
+
+  .keys {
+    display: none;
   }
 
   .groups {

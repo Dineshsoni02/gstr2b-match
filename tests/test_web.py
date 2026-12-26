@@ -81,9 +81,10 @@ def test_from_a_new_client_to_the_excel_file(new_web: TestClient) -> None:
     assert "To confirm 1 ₹180.00 depends on your answers" in text_of(page)
     assert "2b.json 2 documents, generated on 14-12-2026, read" in text_of(page)
     assert "two neighbouring characters of the number are swapped" in text_of(page)
-    assert "Supplier, number, date and tax are the same." in text_of(
-        new_web.get(f"{MONTH}?group=matched")
-    )
+    assert "Keys: J next, K back, Y same, N different, U undo" in text_of(page)
+    matched = text_of(new_web.get(f"{MONTH}?group=matched"))
+    assert "Supplier, number, date and tax are the same." in matched
+    assert "Keys:" not in matched
     report = new_web.get(f"{MONTH}/export.xlsx")
     assert load_workbook(io.BytesIO(report.content))["Matched"].max_row == 2
     page = new_web.post("/clients/1/delete")

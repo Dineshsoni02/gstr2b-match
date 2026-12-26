@@ -19,4 +19,7 @@
     GSTR-2B gives no credit for {{ summary.without_credit|count("document") }}, so that tax is not counted.
     {% endif %}
   </p>
+  {% if group == "question" and summary.lines %}
+  <p class="keys">Keys: <kbd>J</kbd> next, <kbd>K</kbd> back, <kbd>Y</kbd> same, <kbd>N</kbd> different, <kbd>U</kbd> undo</p>
+  {% endif %}
 </div>

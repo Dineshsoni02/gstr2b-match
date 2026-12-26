@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Dineshsoni02/gstr2b-match/actions/workflows/ci.yml/badge.svg)](https://github.com/Dineshsoni02/gstr2b-match/actions/workflows/ci.yml)
 
-For accountants in India who file GST returns for small businesses.
+A local web app for accountants in India who file GST returns for small businesses.
 
 A business can claim the GST on a purchase only if the supplier reported the invoice, so that it is in GSTR-2B, the monthly statement from the tax portal ([section 16(2)(aa)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter5/section16_v1.00.html), [rule 36(4)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter5/rule36_v1.00.html)). So every month, each purchase in the books has to be found there, often with VLOOKUP. The two sides rarely agree: `INV/26-27/0045` was booked as `45`, tax was rounded, an invoice was booked twice, a supplier filed late.
 
@@ -43,7 +43,7 @@ For your own files you need the purchase register as CSV or Excel, and GSTR-2B f
 
 ## Results
 
-All test data is synthetic. A generator writes registers with labelled mistakes of [kinds that accountants and software makers describe](evaluation/kinds.py). How often they happen in real books is unknown, here about 55% of the rows get one or two. Real files will be harder.
+All test data is synthetic. A generator writes registers with labelled mistakes: [kinds that accountants and software makers describe, and a few of my own](evaluation/kinds.py). How often they happen in real books is unknown, here about 55% of the rows get one or two. Real files will be harder.
 
 The rules were tuned on other registers. The final test has 40 new ones with 500 invoices each, and seven more kinds of mistakes that were set aside before the tuning. I ran it for the first time when the rules were finished, and have not changed them since.
 
@@ -67,7 +67,7 @@ Matching 10,266 rows with 9,366 documents took 1.2 to 3.5 seconds on a laptop (R
 ## Limits
 
 - Nobody uses it yet, and it has never seen a real file from the portal. The formats come from GSTN's [offline tool](https://tutorial.gst.gov.in/offlineutilities/returns/Matching_Offline_Tool.zip) and its [manual](https://tutorial.gst.gov.in/downloads/matchingtool.pdf). An Excel file from the portal may look different, and the quarterly GSTR-2B is untested.
-- Imports, input service distributors and e-commerce operators are counted, but not compared.
+- Imports, input service distributors and e-commerce operators are counted, but not compared. Rows of the register without an invoice number are only listed.
 - You cannot join two entries by hand. Correct the register and upload it again.
 - Every answer matches the whole month again, which takes seconds with 10,000 invoices.
 - There is no password. Only programs on the same computer can open the pages.
