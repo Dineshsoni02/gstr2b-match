@@ -84,9 +84,14 @@ def test_typing_mistake_in_the_gstin() -> None:
 
 
 def test_mistyped_number_is_a_question_even_if_all_else_agrees() -> None:
-    line = only(run([row("INV/0054")], [document("INV/0045")]))
-    assert line.group is Group.QUESTION
-    assert line.reason == "Same supplier, date and tax; the numbers differ in one character."
+    wrong = only(run([row("INV/0046")], [document("INV/0045")]))
+    assert wrong.group is Group.QUESTION
+    assert wrong.reason == "Same supplier, date and tax; the numbers differ in one character."
+    swapped = only(run([row("INV/0054")], [document("INV/0045")]))
+    assert swapped.group is Group.QUESTION
+    assert swapped.reason == (
+        "Same supplier, date and tax; two neighbouring characters of the number are swapped."
+    )
 
 
 def test_gstin_of_another_supplier_is_a_question() -> None:
@@ -253,6 +258,7 @@ def test_reasons_for_leftovers() -> None:
     reasons = {line.booking.number if line.booking else "": line for line in lines}
     assert "fails the check digit" in reasons["45"].reason
     assert "no credit depends on it" in reasons["46"].reason
+    assert reasons[""].reason == "The books have nothing from this supplier."
     assert reasons[""].notes == ("No credit: the supplier filed too late.",)
 
 
@@ -274,3 +280,26 @@ def test_no_row_and_no_document_is_lost_or_used_twice() -> None:
         for lines in results
     ]
     assert certain[0] == certain[1]
+
+
+def test_leftovers_say_what_else_the_supplier_reported() -> None:
+    known = [row("45"), row("901", value=OTHER), row("7", gstin=STRANGER)]
+    lines = run(known, [document("45"), document("46", value=amounts("80", "7", "7"))])
+    reasons = {
+        (line.booking or line.document).number: line.reason  # type: ignore[union-attr]
+        for line in lines
+        if line.pair is None
+    }
+    assert reasons == {
+        "901": "GSTR-2B has 2 other documents of this supplier, but not this one.",
+        "7": "GSTR-2B has nothing from this supplier.",
+        "46": "The books have 2 other documents of this supplier, but not this one.",
+    }
+
+
+def test_a_rejected_document_is_remembered_with_the_row() -> None:
+    first = only(run([row("4812")], [document("4821")]))
+    assert first.pair is not None
+    lines = run([row("4812")], [document("4821")], rejected=(first.pair,))
+    books = next(line for line in lines if line.group is Group.BOOKS_ONLY)
+    assert [item.number for item in books.rejected] == ["4821"]

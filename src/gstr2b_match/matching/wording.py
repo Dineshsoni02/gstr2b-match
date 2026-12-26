@@ -55,6 +55,10 @@ def _explain_number(booking: Booking, document: PortalDocument, evidence: Eviden
     if evidence.number is NumberMatch.SHORT:
         books_are_short = len(booking.number) < len(document.number)
         return f"{'the books have' if books_are_short else 'GSTR-2B has'} only part of the number"
+    if evidence.number is NumberMatch.TYPO:
+        typed, reported = sorted(booking.number.upper()), sorted(document.number.upper())
+        if typed == reported:
+            return "two neighbouring characters of the number are swapped"
     return _NUMBERS.get(evidence.number, "")
 
 
