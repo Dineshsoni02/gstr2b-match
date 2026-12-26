@@ -40,35 +40,34 @@ def show(seeds: range, scores: Mapping[str, Score]) -> None:
         f"{len(seeds)} synthetic registers with {INVOICES} invoices each, "
         f"seeds {seeds[0]} to {seeds[-1]}\n"
     )
-    print(f"{'method':14}{'pairs':>8}{'automatic':>11}{'asked':>8}{'missed':>8}", end="")
+    print(f"{'method':28}{'pairs':>8}{'automatic':>11}{'asked':>9}{'missed':>9}", end="")
     print(f"{'wrong automatic':>18}{'questions':>11}")
     for method, score in scores.items():
-        total = score.true_pairs
-        print(
-            f"{method:14}{total:8}{score.found / total:11.2%}{score.asked / total:8.2%}"
-            f"{score.missed / total:8.2%}{f'{score.wrong} of {score.automatic}':>18}"
-            f"{score.questions:11}"
-        )
+        shares = _shares(score.true_pairs, score.found, score.asked)
+        wrong = f"{score.wrong} of {score.automatic}"
+        print(f"{method:28}{shares}{wrong:>18}{score.questions:11}")
     own = scores["gstr2b-match"]
     if own.wrong == 0:
         # The “rule of three” for something that did not happen in n trials.
         limit = own.automatic // 3
         print(f"\nNone was wrong. The true share can still be up to 1 in {limit} (95% confidence).")
 
-    print(f"\n{'mistake in the row':28}{'pairs':>8}{'automatic':>11}{'asked':>8}", end="")
-    print(f"{'missed':>8}{'wrong automatic':>18}")
+    print(f"\n{'mistake in the row':28}{'pairs':>8}{'automatic':>11}{'asked':>9}", end="")
+    print(f"{'missed':>9}{'wrong automatic':>18}")
     held_out = {mistake.__name__ for mistake in HELD_OUT}
     for kind in sorted(own.by_kind, key=lambda name: (name in held_out, name)):
         counts = own.by_kind[kind]
-        total = counts["true"]
-        missed = total - counts["found"] - counts["asked"]
-        print(
-            f"{kind + (' *' if kind in held_out else ''):28}{total:8}"
-            f"{counts['found'] / total:11.1%}{counts['asked'] / total:8.1%}"
-            f"{missed / total:8.1%}{counts['wrong']:18}"
-        )
+        shares = _shares(counts["true"], counts["found"], counts["asked"])
+        print(f"{kind + (' *' if kind in held_out else ''):28}{shares}{counts['wrong']:18}")
     if held_out & own.by_kind.keys():
         print("* never used while the rules were tuned")
+
+
+def _shares(total: int, found: int, asked: int) -> str:
+    if not total:  # a row for two invoices belongs to neither of them
+        return f"{0:8}{'-':>11}{'-':>9}{'-':>9}"
+    missed = total - found - asked
+    return f"{total:8}{found / total:11.2%}{asked / total:9.2%}{missed / total:9.2%}"
 
 
 def measure_speed() -> None:

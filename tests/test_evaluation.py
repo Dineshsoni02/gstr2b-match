@@ -8,7 +8,7 @@ import pytest
 from evaluation.baselines import as_typed, cleaned, look_up
 from evaluation.generator import Case, make_case
 from evaluation.kinds import HELD_OUT, TUNED, Mistake
-from evaluation.run import FINAL_SEEDS, TUNING_SEEDS, evaluate
+from evaluation.run import FINAL_SEEDS, METHODS, TUNING_SEEDS, evaluate, show
 from evaluation.score import Score
 from gstr2b_match.documents import with_keys
 
@@ -95,6 +95,20 @@ def test_counts_right_wrong_asked_and_missed_pairs() -> None:
     # The wrong ones: invoice 3 for row 2, and invoice 5 a second time for row 6.
     assert (score.wrong, score.automatic, score.questions) == (2, 4, 2)
     assert score.by_kind["rounding"] == {"wrong": 1, "true": 1}
+
+
+def test_shows_the_result_as_a_table(capsys: pytest.CaptureFixture[str]) -> None:
+    kinds = {
+        "rounding": Counter(true=40, found=30, asked=9),
+        "two_invoices_in_one_row": Counter(wrong=0),
+    }
+    score = Score(true_pairs=40, found=30, asked=9, questions=12, by_kind=kinds)
+    show(FINAL_SEEDS, dict.fromkeys(METHODS, score))
+    lines = [" ".join(line.split()) for line in capsys.readouterr().out.splitlines()]
+    assert "gstr2b-match 40 75.00% 22.50% 2.50% 0 of 30 12" in lines
+    assert "rounding 40 75.00% 22.50% 2.50% 0" in lines
+    assert "two_invoices_in_one_row * 0 - - - 0" in lines
+    assert "None was wrong. The true share can still be up to 1 in 10 (95% confidence)." in lines
 
 
 def test_no_wrong_automatic_match_on_the_tuning_seeds() -> None:
