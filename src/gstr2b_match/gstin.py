@@ -14,7 +14,8 @@ def clean_gstin(text: object) -> str:
 
 
 def check_character(first_fourteen: str) -> str:
-    """Luhn's method with 36 characters instead of 10 digits."""
+    """Luhn's method with 36 characters instead of 10 digits. No official source describes it,
+    python-stdnum and others calculate it like this."""
     total = 0
     for position, character in enumerate(first_fourteen):
         product = ALPHABET.index(character) * (2 if position % 2 else 1)

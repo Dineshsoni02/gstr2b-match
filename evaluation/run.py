@@ -11,6 +11,8 @@ from collections.abc import Callable, Iterable, Mapping
 from time import perf_counter
 
 from gstr2b_match import samples
+from gstr2b_match.matching.bookings import group_rows
+from gstr2b_match.matching.candidates import CandidateIndex
 from gstr2b_match.matching.engine import match
 from gstr2b_match.reading.portal_json import read_portal_json
 from gstr2b_match.reading.register import find_header, read_register, suggest_columns
@@ -91,6 +93,10 @@ def measure_speed() -> None:
         "match them": lambda: match(case.entries, case.documents),
     }
     print(f"{len(case.entries)} rows in the register, {len(case.documents)} documents in GSTR-2B")
+    bookings = group_rows(case.entries, case.documents)
+    index = CandidateIndex(bookings, case.documents)
+    compared = sum(len(index.candidates(booking)) for booking in bookings)
+    print(f"{compared} of {len(bookings) * len(case.documents)} possible pairs are compared")
     for name, task in tasks.items():
         times = []
         for _ in range(5):

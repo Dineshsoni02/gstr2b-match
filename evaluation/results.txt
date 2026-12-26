@@ -35,6 +35,7 @@ two_invoices_in_one_row *          0          -        -        -               
 
 $ python -m evaluation.run speed
 10266 rows in the register, 9366 documents in GSTR-2B
-read the register (Excel)      2.6 to 3.1 seconds in 5 runs
-read GSTR-2B (JSON)            0.7 to 0.9 seconds in 5 runs
-match them                     2.0 to 3.5 seconds in 5 runs
+58469 of 89791842 possible pairs are compared
+read the register (Excel)      1.3 to 1.4 seconds in 5 runs
+read GSTR-2B (JSON)            0.4 to 0.4 seconds in 5 runs
+match them                     1.2 to 1.4 seconds in 5 runs
