@@ -50,11 +50,11 @@ class Booking:
 
 
 def group_rows(entries: Iterable[BookEntry], documents: Iterable[PortalDocument]) -> list[Booking]:
-    reported: dict[tuple[str, Kind, str], list[Amounts]] = defaultdict(list)
+    reported: dict[tuple[str, Kind, str], list[PortalDocument]] = defaultdict(list)
     for document in documents:
         for number in {document.number, document.original_number} - {""}:
             running = parse_number(number, financial_year(document.dated)).running
-            reported[document.gstin, document.kind, running].append(document.amounts)
+            reported[document.gstin, document.kind, running].append(document)
 
     candidates: dict[tuple[str, Kind, str], list[list[BookEntry]]] = defaultdict(list)
     for entry in entries:
@@ -69,7 +69,7 @@ def group_rows(entries: Iterable[BookEntry], documents: Iterable[PortalDocument]
         booking
         for key, groups in candidates.items()
         for group in groups
-        for booking in _read_group(group, reported[key])
+        for booking in _read_group(group, reported.get(key, []))
     ]
 
 
@@ -81,30 +81,38 @@ def _belong_together(first: BookEntry, second: BookEntry) -> bool:
         parse_number(second.number, financial_year(second.dated)),
     )
     if match in _SAME_NUMBER:
-        return True
+        return first.dated == second.dated or first.amounts == second.amounts
     return (
         match in _PERHAPS_SAME_NUMBER
-        and first.amounts == second.amounts
         and first.dated == second.dated
+        and first.amounts == second.amounts
     )
 
 
-def _read_group(rows: Sequence[BookEntry], reported: Sequence[Amounts]) -> list[Booking]:
-    if len(rows) == 1:
-        return [Booking(tuple(rows), rows[0].amounts)]
-    total = reduce(add, (row.amounts for row in rows))
-    if any(_close(total, amounts) for amounts in reported):
-        return [Booking(tuple(rows), total)]
-    single = next(
-        (row for row in rows if any(_close(row.amounts, amounts) for amounts in reported)), None
-    )
-    if single is None and all(row.amounts == rows[0].amounts for row in rows):
-        single = rows[0]
-    if single is None:
-        return [Booking(tuple(rows), total)]
-    return [Booking((single,), single.amounts, tuple(row for row in rows if row is not single))]
+def _read_group(rows: Sequence[BookEntry], reported: Sequence[PortalDocument]) -> list[Booking]:
+    def fits(some: Sequence[BookEntry]) -> bool:
+        total = _total(some)
+        return any(_close(total, document.amounts) for document in reported)
+
+    if len(rows) == 1 or fits(rows):
+        return [Booking(tuple(rows), _total(rows))]
+    # If an invoice was booked twice, the row with the date of the invoice is the better one.
+    dates = {document.dated for document in reported}
+    rows = sorted(rows, key=lambda row: row.dated not in dates)
+    distinct: dict[Amounts, list[BookEntry]] = defaultdict(list)
+    for row in rows:
+        distinct[row.amounts].append(row)
+    first = [same[0] for same in distinct.values()]
+    if any(fits([row]) for row in first):
+        return [Booking((same[0],), same[0].amounts, tuple(same[1:])) for same in distinct.values()]
+    again = tuple(row for same in distinct.values() for row in same[1:])
+    return [Booking(tuple(first), _total(first), again)]
+
+
+def _total(rows: Iterable[BookEntry]) -> Amounts:
+    return reduce(add, (row.amounts for row in rows))
 
 
 def _close(a: Amounts, b: Amounts) -> bool:
-    """Within a rupee per row that was rounded; two or three rows are usual."""
+    """Within two rupees, because every row may be rounded."""
     return abs(a.taxable - b.taxable) <= 2 and abs(a.tax - b.tax) <= 2

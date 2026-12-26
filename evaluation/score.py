@@ -11,6 +11,8 @@ from .generator import Case
 
 @dataclass(slots=True)
 class Score:
+    """A pair is one row of the register with the document that it books."""
+
     true_pairs: int = 0
     found: int = 0  # automatically
     asked: int = 0  # the right pair was offered as a question
@@ -27,23 +29,36 @@ class Score:
         return self.found + self.wrong
 
     def add(self, case: Case, automatic: Mapping[str, str], questions: Mapping[str, str]) -> None:
+        # If an invoice was booked twice, either row may be matched, but not both.
+        open_pairs = Counter(case.truth.values())
+        self.true_pairs += open_pairs.total()
         self.questions += len(questions)
-        for entry in case.entries:
-            right = case.truth.get(entry.key)
-            outcome = ""
-            if entry.key in automatic:
-                outcome = "found" if automatic[entry.key] == right else "wrong"
-            elif right:
-                outcome = "asked" if questions.get(entry.key) == right else "missed"
-            self.true_pairs += right is not None
-            self.found += outcome == "found"
-            self.asked += outcome == "asked"
-            self.wrong += outcome == "wrong"
-            for kind in case.kinds[entry.key] or ("no mistake",):
-                counts = self.by_kind.setdefault(kind, Counter())
-                counts["true"] += right is not None
-                if outcome:
-                    counts[outcome] += 1
+
+        def count(answers: Mapping[str, str], right_name: str, wrong_name: str) -> None:
+            for entry in case.entries:
+                answer = answers.get(entry.key)
+                if answer is None:
+                    continue
+                right = case.truth.get(entry.key) or case.repeats.get(entry.key)
+                outcome = right_name if answer == right and open_pairs[answer] else wrong_name
+                if outcome == right_name:
+                    open_pairs[answer] -= 1
+                self._count_kinds(case.kinds[entry.key], outcome)
+                if outcome == "found":
+                    self.found += 1
+                elif outcome == "asked":
+                    self.asked += 1
+                elif outcome == "wrong":
+                    self.wrong += 1
+
+        count(automatic, "found", "wrong")
+        count(questions, "asked", "asked in vain")
+        for entry_key in case.truth:
+            self._count_kinds(case.kinds[entry_key], "true")
+
+    def _count_kinds(self, kinds: tuple[str, ...], outcome: str) -> None:
+        for kind in kinds or ("no mistake",):
+            self.by_kind.setdefault(kind, Counter())[outcome] += 1
 
 
 def pairs_in(lines: Iterable[Line]) -> tuple[dict[str, str], dict[str, str]]:

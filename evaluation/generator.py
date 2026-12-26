@@ -25,6 +25,7 @@ class Case:
     entries: list[BookEntry]
     documents: list[PortalDocument]
     truth: dict[str, str]  # key of the row -> key of the document it belongs to
+    repeats: dict[str, str]  # the same for rows that book a document again
     kinds: dict[str, tuple[str, ...]]  # key of the row -> mistakes in it
 
 
@@ -58,14 +59,16 @@ def make_case(seed: int, invoices: int, mistakes: Mapping[Mistake, int]) -> Case
     entries = with_keys(
         replace(row, row=number) for number, (row, _, _) in enumerate(booked, start=2)
     )
-    truth, kinds = {}, {}
+    truth: dict[str, str] = {}
+    repeats: dict[str, str] = {}
+    kinds: dict[str, tuple[str, ...]] = {}
     for entry, (_, draft, repeated) in zip(entries, booked, strict=True):
         kinds[entry.key] = tuple(draft.kinds)
         document = draft.document
         key = key_of.get((document.gstin, document.kind, document.number))
-        if key and not repeated and not draft.others:
-            truth[entry.key] = key
-    return Case(entries, documents, truth, kinds)
+        if key and not draft.others:
+            (repeats if repeated else truth)[entry.key] = key
+    return Case(entries, documents, truth, repeats, kinds)
 
 
 def _book(document: PortalDocument) -> BookEntry:

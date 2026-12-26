@@ -114,8 +114,9 @@ def explain_books_only(booking: Booking) -> str:
     return "Nothing in GSTR-2B fits."
 
 
-def explain_repeated(first_row: int) -> str:
-    return f"Booked again: the same invoice as row {first_row}. The credit counts only once."
+def explain_repeated(first: Booking) -> str:
+    row = first.rows[0].row
+    return f"Booked again: the same invoice as row {row}. The credit counts only once."
 
 
 def notes_on_document(document: PortalDocument) -> list[str]:

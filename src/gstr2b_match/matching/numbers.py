@@ -12,7 +12,7 @@ from functools import lru_cache
 
 _TOKEN = re.compile(r"\d+|[^\W\d_]+")
 _GST_YEARS = range(17, 60)  # GST started in July 2017
-_SHORTEST_TAIL = 3  # “001” may stand for “202611001”, “1” is too little to say that
+_SHORTEST_RUNNING = 3  # a running number after a year without separator has at least 3 digits
 
 
 class NumberMatch(Enum):
@@ -34,7 +34,6 @@ class InvoiceNumber:
     prefix: tuple[str, ...]  # everything but the year and the running number
     year: int | None  # the financial year that the number names, by its first year
     running: str  # the running number without leading zeros
-    last_digits: str  # as typed, at the end of the number
 
 
 @lru_cache(maxsize=65536)
@@ -46,12 +45,16 @@ def parse_number(text: str, year: int) -> InvoiceNumber:
     for part in parts:
         length += len(part)
         breaks.append(length)
-    tokens = [token for part in parts for token in _TOKEN.findall(part)]
+    tokens = [
+        piece
+        for part in parts
+        for token in _TOKEN.findall(part)
+        for piece in _split_off_year(token, year)
+    ]
     named_year, used = _find_year(tokens, year)
     rest = [i for i in range(len(tokens)) if i not in used]
     digits = [i for i in rest if tokens[i].isdigit()]
     running = digits[-1] if digits else None
-    tail = re.search(r"\d+$", "".join(parts))
     return InvoiceNumber(
         text=text,
         characters="".join(parts),
@@ -59,8 +62,22 @@ def parse_number(text: str, year: int) -> InvoiceNumber:
         prefix=tuple(_without_zeros(tokens[i]) for i in rest if i != running),
         year=named_year,
         running=_without_zeros(tokens[running]) if running is not None else "",
-        last_digits=tail[0] if tail else "",
     )
+
+
+def _split_off_year(token: str, year: int) -> list[str]:
+    """26270045 -> 2627, 0045 and 202611690 -> 2026, 11, 690."""
+    if token.isdigit():
+        if (
+            len(token) >= 9
+            and token[:4] in {str(year), str(year + 1)}
+            and "01" <= token[4:6] <= "12"
+        ):
+            return [token[:4], token[4:6], token[6:]]
+        for length in (8, 6, 4):
+            if len(token) >= length + _SHORTEST_RUNNING and _follow(*_halves(token[:length])):
+                return [token[:length], token[length:]]
+    return [token]
 
 
 def _find_year(tokens: list[str], year: int) -> tuple[int | None, set[int]]:
@@ -110,21 +127,11 @@ def compare_numbers(a: InvoiceNumber, b: InvoiceNumber) -> NumberMatch:
         if a.prefix == b.prefix:
             return NumberMatch.STYLE if a.year == b.year else NumberMatch.YEAR
         return NumberMatch.SHORT if related else NumberMatch.PREFIX
-    if _is_tail(a, b) or _is_tail(b, a):
-        return NumberMatch.SHORT
     if min(len(a.characters), len(b.characters)) >= 3 and one_edit_apart(
         a.characters, b.characters
     ):
         return NumberMatch.TYPO
     return NumberMatch.DIFFERENT
-
-
-def _is_tail(short: InvoiceNumber, long: InvoiceNumber) -> bool:
-    return (
-        _SHORTEST_TAIL <= len(short.characters) < len(long.last_digits)
-        and short.characters.isdigit()
-        and long.last_digits.endswith(short.characters)
-    )
 
 
 def one_edit_apart(a: str, b: str) -> bool:

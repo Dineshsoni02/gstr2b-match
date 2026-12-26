@@ -26,6 +26,9 @@ class AmountMatch(Enum):
     DIFFERENT = "different"
 
 
+SAME_AMOUNTS = {AmountMatch.EQUAL, AmountMatch.ROUNDED, AmountMatch.OTHER_HEAD}
+
+
 class DateMatch(Enum):
     SAME = "same"
     NEAR = "near"
@@ -40,37 +43,41 @@ class SupplierMatch(Enum):
     DIFFERENT = "different"
 
 
-# Points say how much more often something is seen for the same invoice than for two different
-# ones, in rough powers of two. They only rank pairs. Whether a pair is safe is decided by rules.
+# How much a fact speaks for the same invoice, as a power of two: log2 of how often it is seen for
+# the same invoice divided by how often for two different ones of one supplier. The numbers are
+# rounded from “python -m evaluation.run weights”. They only rank pairs, is_certain has the rules.
 NUMBER_POINTS = {
-    NumberMatch.SAME: 20,
-    NumberMatch.STYLE: 18,
-    NumberMatch.YEAR: 16,
-    NumberMatch.SHORT: 13,
-    NumberMatch.TYPO: 6,
-    NumberMatch.PREFIX: 6,
-    NumberMatch.OTHER_YEAR: 4,
-    NumberMatch.DIFFERENT: -4,
+    NumberMatch.SAME: 13,
+    NumberMatch.STYLE: 12,
+    NumberMatch.YEAR: 12,
+    NumberMatch.SHORT: 9,
+    NumberMatch.OTHER_YEAR: 6,
+    NumberMatch.PREFIX: 4,
+    NumberMatch.TYPO: -1,  # neighbours like 0045 and 0046 look just like a typing mistake
+    NumberMatch.DIFFERENT: -6,
 }
+# Synthetic prices never coincide by chance, so counting gives up to 17 points here. Real ones do.
 AMOUNT_POINTS = {
     AmountMatch.EQUAL: 10,
     AmountMatch.ROUNDED: 9,
-    AmountMatch.OTHER_HEAD: 7,
+    AmountMatch.OTHER_HEAD: 9,
     AmountMatch.TAX_DIFFERS: 3,
-    AmountMatch.TAXABLE_DIFFERS: 3,
-    AmountMatch.DIFFERENT: -8,
+    AmountMatch.TAXABLE_DIFFERS: 2,
+    AmountMatch.DIFFERENT: -5,
 }
-DATE_POINTS = {DateMatch.SAME: 4, DateMatch.NEAR: 1, DateMatch.FAR: -4}
+USUAL_AMOUNT = -9  # the supplier bills this amount more than once
+DATE_POINTS = {DateMatch.SAME: 5, DateMatch.NEAR: -3, DateMatch.FAR: -6}
+# These pairs are not in the count above, so the points are chosen by hand.
 SUPPLIER_POINTS = {
     SupplierMatch.SAME: 0,
     SupplierMatch.OTHER_STATE: -4,
     SupplierMatch.TYPO: -4,
     SupplierMatch.MISSING: -6,
-    SupplierMatch.DIFFERENT: -12,
+    SupplierMatch.DIFFERENT: -10,
 }
-OTHER_KIND_POINTS = -12
-# A pair has to reach this before it is worth a question.
-ENTRY_POINTS = 8
+OTHER_KIND = -10
+# Before anything is compared, a random document of the supplier is probably another invoice.
+START_POINTS = -5
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,12 +91,15 @@ class Evidence:
     points: int
 
 
-def compare(booking: Booking, document: PortalDocument) -> Evidence:
+def compare(booking: Booking, document: PortalDocument, *, usual_amount: bool) -> Evidence:
     supplier = compare_suppliers(booking.gstin, document.gstin)
     amounts = compare_amounts(booking.amounts, document.amounts)
     same_kind = booking.kind is document.kind
-    base = SUPPLIER_POINTS[supplier] + AMOUNT_POINTS[amounts] - ENTRY_POINTS
-    base += 0 if same_kind else OTHER_KIND_POINTS
+    base = START_POINTS + SUPPLIER_POINTS[supplier] + AMOUNT_POINTS[amounts]
+    if usual_amount and amounts in SAME_AMOUNTS:
+        base += USUAL_AMOUNT
+    if not same_kind:
+        base += OTHER_KIND
 
     def under(number: str, dated: date, by_original: bool) -> Evidence:
         numbers = compare_numbers(
@@ -143,21 +153,19 @@ def compare_dates(a: date, b: date) -> DateMatch:
     return DateMatch.NEAR if days <= NEAR_DAYS else DateMatch.FAR
 
 
-def is_certain(evidence: Evidence) -> bool:
+def is_certain(booking: Booking, evidence: Evidence) -> bool:
     """Two of the three facts that identify an invoice of a supplier have to agree: its number,
     its amounts and its date. The number always has to be one of them.
 
     A wrong automatic match is worse than a question, so everything else is a question.
     """
-    if not evidence.same_kind:
-        return False
-    same_amounts = evidence.amounts in {
-        AmountMatch.EQUAL,
-        AmountMatch.ROUNDED,
-        AmountMatch.OTHER_HEAD,
-    }
+    same_amounts = evidence.amounts in SAME_AMOUNTS
     same_date = evidence.dates is DateMatch.SAME
     same_number = evidence.number in {NumberMatch.SAME, NumberMatch.STYLE, NumberMatch.YEAR}
+    if not evidence.same_kind:
+        return False
+    if len(booking.rows) > 1 and not same_amounts:
+        return False  # the rows were only added up because they share a number
     if evidence.supplier is SupplierMatch.SAME:
         if same_number:
             return same_amounts or same_date
